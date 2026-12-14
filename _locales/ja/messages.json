@@ -595,6 +595,150 @@
       }
     }
   },
+  "siteHeading": {
+    "message": "用語集とサイト別ルール"
+  },
+  "globalRules": {
+    "message": "全サイト共通の翻訳ルール"
+  },
+  "commonTab": {
+    "message": "全サイト共通"
+  },
+  "siteTab": {
+    "message": "このサイト"
+  },
+  "siteGlossaryLabel": {
+    "message": "用語集"
+  },
+  "siteGlossaryExample": {
+    "message": "Fireball = ファイアボール"
+  },
+  "siteFormat": {
+    "message": "1行に1組、原語 = 訳語 の形式で入力します。大文字と小文字を区別します。"
+  },
+  "siteInstructionsLabel": {
+    "message": "このサイトの追加ルール"
+  },
+  "inheritGlobal": {
+    "message": "共通設定を使う"
+  },
+  "siteHelp": {
+    "message": "このサイトと翻訳先にだけ適用します。同じ原語にはサイト別の訳語を優先します。"
+  },
+  "glossaryPrivacy": {
+    "message": "完全一致は端末内で置換します。文中の用語は記号に置き換えて追加ルールとともにAIへ送り、訳語を端末内で戻します。"
+  },
+  "glossarySkipped": {
+    "message": "用語を復元できなかった$COUNT$か所は原文を残しました。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteSave": {
+    "message": "保存"
+  },
+  "siteRevert": {
+    "message": "変更を破棄"
+  },
+  "siteRemove": {
+    "message": "削除"
+  },
+  "siteSaved": {
+    "message": "保存しました。次の翻訳から適用されます。"
+  },
+  "siteDeleted": {
+    "message": "選択中の設定を削除しました。"
+  },
+  "siteActive": {
+    "message": "サイト別ルール適用中"
+  },
+  "siteUnsaved": {
+    "message": "未保存"
+  },
+  "siteDraftHint": {
+    "message": "保存するまでは変更前の設定で翻訳します。"
+  },
+  "glossaryCount": {
+    "message": "用語 $COUNT$ 件",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteConfirmDelete": {
+    "message": "「$SCOPE$」のこの欄に保存した設定を削除しますか？",
+    "placeholders": {
+      "scope": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteInvalidTerm": {
+    "message": "$LINE$行目を「原語 = 訳語」の形式で入力してください。",
+    "placeholders": {
+      "line": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteDuplicateTerm": {
+    "message": "$LINE$行目の原語が重複しています。",
+    "placeholders": {
+      "line": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryTooLong": {
+    "message": "用語集は整形後に$COUNT$文字以内にしてください。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryImport": {
+    "message": "JSONを読み込む"
+  },
+  "glossaryExport": {
+    "message": "JSONに書き出す"
+  },
+  "glossaryReplace": {
+    "message": "編集中の用語集を読み込んだ内容に置き換えますか？ 保存するまで確定されません。"
+  },
+  "glossaryLanguageMismatch": {
+    "message": "用語集と翻訳先の言語が違います。翻訳先を切り替えてください。"
+  },
+  "glossaryInvalidFile": {
+    "message": "この拡張機能から書き出した用語集のJSONを選択してください。"
+  },
+  "buttonRetranslate": {
+    "message": "原文からページ全体を再翻訳"
+  },
+  "confirmRetranslation": {
+    "message": "選択中の翻訳エンジンでページ全体を原文から再翻訳し、現在の設定の訳を更新しますか？"
+  },
+  "retranslationCost": {
+    "message": "OpenAI API の利用料金が発生する場合があります。"
+  },
+  "retranslationNotApplied": {
+    "message": "原文が変わったか、一部の訳を確認できなかったため、再翻訳を反映せず前の訳を残しました。"
+  },
+  "cacheForSettings": {
+    "message": "このページ・現在の設定"
+  },
+  "cacheOtherSettings": {
+    "message": "このページ・別の設定"
+  },
+  "cacheSiteRules": {
+    "message": "サイト別ルールあり"
+  },
+  "cacheExtraRules": {
+    "message": "追加ルールあり"
+  },
   "initializationError": {
     "message": "初期化エラー: $ERROR$",
     "placeholders": {

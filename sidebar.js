@@ -26,8 +26,7 @@ function msg(key, substitutions) {
 }
 
 function applyStaticI18n() {
-  document.documentElement.lang =
-    UI_LOCALE.toLowerCase().startsWith("ja") ? "ja" : "en";
+  document.documentElement.lang = UI_LOCALE.replace("_", "-");
   document.title = msg("extensionName");
 
   for (const element of document.querySelectorAll("[data-i18n]")) {
@@ -58,6 +57,7 @@ const terminologyPolicy = document.getElementById("terminologyPolicy");
 const customInstructions = document.getElementById("customInstructions");
 
 const translateButton = document.getElementById("translateButton");
+const retranslateButton = document.getElementById("retranslateButton");
 const cancelButton = document.getElementById("cancelButton");
 const showOriginalButton = document.getElementById("showOriginalButton");
 const showTranslationButton = document.getElementById("showTranslationButton");
@@ -77,12 +77,17 @@ const refreshCacheListButton = document.getElementById("refreshCacheListButton")
 const clearAllCachesButton = document.getElementById("clearAllCachesButton");
 const cacheSummary = document.getElementById("cacheSummary");
 const cacheList = document.getElementById("cacheList");
+const cacheRows = new Map();
 
 let isTranslating = false;
 let cancelRequested = false;
 let currentController = null;
-let targetTabId = null;
 let lastOllamaModels = [];
+let activePage = null;
+let pageRevision = 0;
+let pageUnavailable = false;
+let settingsReady = false;
+const ruleEditor = createRulesEditor(updatePageState);
 
 function showMessage(message) {
   result.innerHTML = "";
@@ -104,18 +109,16 @@ function getCacheProfileObject() {
   };
 }
 
-function getCacheProfile() {
-  return JSON.stringify(getCacheProfileObject());
-}
-
-function getCacheProfileMeta() {
+function getCacheProfileMeta(page) {
+  const profile = page.effective;
   return {
-    targetLanguage: targetLanguage.value,
-    targetLanguageLabel: currentTargetLanguage().label,
-    translationStyle: translationStyle.value,
-    terminologyPolicy: terminologyPolicy.value,
-    hasCustomInstructions:
-      customInstructions.value.trim().length > 0
+    targetLanguage: profile.targetLanguage,
+    targetLanguageLabel: TARGET_LANGUAGES[profile.targetLanguage].label,
+    translationStyle: profile.translationStyle,
+    terminologyPolicy: profile.terminologyPolicy,
+    hasCustomInstructions: !!(profile.customInstructions || page.site.instructions),
+    termCount: page.dictionary.size,
+    siteRules: Object.keys(page.site).length > 0
   };
 }
 
@@ -141,7 +144,25 @@ function profileLabel(meta) {
     meta.translationStyle ??
     msg("styleShortStandard");
 
-  return msg("profileLabel", [language, style]);
+  const labels = [msg("profileLabel", [language, style])];
+  if (meta.termCount) labels.push(msg("glossaryCount", String(meta.termCount)));
+  if (meta.siteRules) labels.push(msg("cacheSiteRules"));
+  if (meta.hasCustomInstructions) labels.push(msg("cacheExtraRules"));
+  return labels.join(" · ");
+}
+
+function markCacheRows() {
+  for (const [row, item] of cacheRows) {
+    const samePage = item.url === activePage?.url;
+    const current = samePage && item.key === activePage.persistentCacheKey &&
+      (!item.profile || item.profile === activePage.cacheProfile);
+    const scope = row.querySelector(".cache-scope");
+    scope.hidden = !samePage;
+    scope.textContent = samePage
+      ? msg(current ? "cacheForSettings" : "cacheOtherSettings")
+      : "";
+    row.classList.toggle("current-cache", current);
+  }
 }
 
 function updatePageDisplay(state) {
@@ -151,11 +172,18 @@ function updatePageDisplay(state) {
     state?.pendingCharacterCount ?? 0;
   const displayMode = state?.displayMode ?? "original";
 
+  translateButton.hidden = cachedCount > 0 && pendingNodeCount === 0;
+  retranslateButton.hidden = cachedCount === 0;
+  retranslateButton.classList.toggle("secondary", pendingNodeCount > 0);
+  retranslateButton.disabled = isTranslating || !activePage || cachedCount === 0;
+
   if (cachedCount > 0 && pendingNodeCount > 0) {
     pageState.textContent =
       msg("pagePartiallyTranslated", String(cachedCount));
-    translateButton.textContent =
-      msg("buttonTranslateNewText", currentTargetLanguage().label);
+    translateButton.textContent = msg(
+      state.hasPartialSelection ? "buttonTranslatePendingTo" : "buttonTranslateNewText",
+      currentTargetLanguage().label
+    );
   } else if (cachedCount > 0) {
     pageState.textContent =
       displayMode === "translated"
@@ -163,9 +191,6 @@ function updatePageDisplay(state) {
         : displayMode === "original"
           ? msg("pageShowingOriginal", String(cachedCount))
           : msg("pageMixed", String(cachedCount));
-
-    translateButton.textContent =
-      msg("buttonTranslatePendingTo", currentTargetLanguage().label);
   } else {
     pageState.textContent = msg("pageOriginal");
     translateButton.textContent =
@@ -177,6 +202,9 @@ function updatePageDisplay(state) {
 
   const persistentPairCount =
     state?.persistentPairCount ?? 0;
+
+  if (activePage) activePage.persistentCacheKey = state?.persistentCacheKey ?? null;
+  markCacheRows();
 
   cacheState.textContent =
     persistentPairCount > 0
@@ -211,6 +239,7 @@ function updateEngineUI() {
 
 function setTranslating(value) {
   isTranslating = value;
+  ruleEditor.lock(value);
 
   engine.disabled = value;
   openaiModel.disabled = value;
@@ -221,8 +250,9 @@ function setTranslating(value) {
   translationStyle.disabled = value;
   terminologyPolicy.disabled = value;
   customInstructions.disabled = value;
-  translateSelectionButton.disabled = value;
-  translateButton.disabled = value;
+  translateSelectionButton.disabled = value || !activePage;
+  translateButton.disabled = value || !activePage;
+  retranslateButton.disabled = value || !activePage || retranslateButton.hidden;
   showOriginalButton.disabled = value;
   showTranslationButton.disabled = value;
   clearCacheButton.disabled = value;
@@ -235,6 +265,8 @@ function setTranslating(value) {
   // 次回の翻訳開始時には必ず操作可能な状態へ戻す。
   if (value) {
     cancelButton.disabled = false;
+  } else {
+    clearProgress();
   }
 }
 
@@ -303,26 +335,11 @@ engine.addEventListener("change", async () => {
 
 openaiModel.addEventListener("change", saveSettings);
 ollamaModel.addEventListener("change", saveSettings);
-targetLanguage.addEventListener("change", async () => {
-  await saveSettings();
-  await updatePageState();
-  await refreshCacheList();
-});
-translationStyle.addEventListener("change", async () => {
-  await saveSettings();
-  await updatePageState();
-  await refreshCacheList();
-});
-terminologyPolicy.addEventListener("change", async () => {
-  await saveSettings();
-  await updatePageState();
-  await refreshCacheList();
-});
-customInstructions.addEventListener("change", async () => {
-  await saveSettings();
-  await updatePageState();
-  await refreshCacheList();
-});
+for (const input of [targetLanguage, translationStyle, terminologyPolicy, customInstructions]) {
+  input.addEventListener("change", async () => {
+    await Promise.all([saveSettings(), updatePageState(), refreshCacheList()]);
+  });
+}
 
 async function getActiveTab() {
   const tabs = await browser.tabs.query({
@@ -377,16 +394,30 @@ async function ensureContentScript(tabId) {
   }
 }
 
-async function sendToTab(tabId, type, payload = {}) {
+async function checkedPage() {
+  const page = activePage;
+  const tab = await getActiveTab();
+  const scope = SiteRules.scope(tab, targetLanguage.value);
+  if (!page || page !== activePage || page.tabId !== tab.id ||
+      page.url !== scope?.url || page.language !== targetLanguage.value) {
+    throw new Error(msg("errorPageDisconnected"));
+  }
+  return page;
+}
+
+async function sendToTab(page, type, payload = {}) {
+  const tabId = page.tabId;
   await ensureContentScript(tabId);
+  const request = {
+    type,
+    expectedUrl: page.url,
+    cacheProfile: page.cacheProfile,
+    cacheProfileMeta: getCacheProfileMeta(page),
+    ...payload
+  };
 
   try {
-    const response = await browser.tabs.sendMessage(tabId, {
-      type,
-      cacheProfile: getCacheProfile(),
-      cacheProfileMeta: getCacheProfileMeta(),
-      ...payload
-    });
+    const response = await browser.tabs.sendMessage(tabId, request);
 
     if (!response?.ok) {
       throw new Error(response?.error || msg("errorPageOperation"));
@@ -400,12 +431,7 @@ async function sendToTab(tabId, type, payload = {}) {
 
     await injectContentScript(tabId);
 
-    const response = await browser.tabs.sendMessage(tabId, {
-      type,
-      cacheProfile: getCacheProfile(),
-      cacheProfileMeta: getCacheProfileMeta(),
-      ...payload
-    });
+    const response = await browser.tabs.sendMessage(tabId, request);
 
     if (!response?.ok) {
       throw new Error(response?.error || msg("errorPageOperation"));
@@ -446,8 +472,9 @@ function makeBatches(items) {
   return batches;
 }
 
-function translationInstructions() {
-  const target = currentTargetLanguage().name;
+function translationInstructions(page, tag) {
+  const profile = page.effective;
+  const target = TARGET_LANGUAGES[profile.targetLanguage].name;
 
   const styleRules = {
     natural:
@@ -470,14 +497,14 @@ function translationInstructions() {
   const rules = [
     "You are a web-page translation engine.",
     `Translate every supplied text item into ${target}.`,
-    styleRules[translationStyle.value] ?? styleRules.natural,
-    terminologyRules[terminologyPolicy.value] ?? terminologyRules.balanced,
+    styleRules[profile.translationStyle] ?? styleRules.natural,
+    terminologyRules[profile.terminologyPolicy] ?? terminologyRules.balanced,
     "Preserve names, numbers, URLs, symbols, formatting intent, and product names.",
     "Do not add explanations, translator notes, headings, or commentary.",
     "Return exactly one translation for every supplied id."
   ];
 
-  const extra = customInstructions.value.trim();
+  const extra = profile.customInstructions;
 
   if (extra) {
     rules.push(
@@ -485,6 +512,23 @@ function translationInstructions() {
     );
   }
 
+  if (page.site.instructions) {
+    rules.push("Specific instructions for this site: " + page.site.instructions);
+  }
+  if (tag) {
+    rules.push(
+      "Treat tokens of the form [[" + tag + "1]], [[" + tag + "2]], etc. as proper names. " +
+      "Keep every such token exactly once in its own item. Copy all brackets, letters " +
+      "and digits unchanged. These tokens are replaced locally after translation."
+    );
+    if (profile.targetLanguage === "ja") {
+      const noun = "[[" + tag + "1]]";
+      rules.push(
+        "Use the appropriate Japanese noun modifier before a term. " +
+        `For example, 'this ${noun}' becomes 'この${noun}'. Avoid duplicate particles.`
+      );
+    }
+  }
   return rules.join(" ");
 }
 
@@ -581,7 +625,7 @@ async function ensureOpenAIWebsiteContentConsent() {
   }
 }
 
-async function translateWithOpenAI(items) {
+async function translateWithOpenAI(items, page, tag) {
   const apiKey = openaiKey.value.trim();
   const model = openaiModel.value.trim();
 
@@ -606,7 +650,7 @@ async function translateWithOpenAI(items) {
       },
       body: JSON.stringify({
         model,
-        instructions: translationInstructions(),
+        instructions: translationInstructions(page, tag),
         input: JSON.stringify({
           target_language: currentTargetLanguage().name,
           items
@@ -733,7 +777,7 @@ async function refreshOllamaModels(preferred = "") {
   }
 }
 
-async function translateWithOllama(items) {
+async function translateWithOllama(items, page, tag) {
   const model = ollamaModel.value;
 
   if (!model) {
@@ -760,13 +804,16 @@ async function translateWithOllama(items) {
         messages: [
           {
             role: "system",
-            content: translationInstructions()
+            content: translationInstructions(page, tag)
           },
           {
             role: "user",
             content: JSON.stringify({
               target_language: currentTargetLanguage().name,
-              items
+              items,
+              // Keep style instructions close to the text for local models.
+              ...(page.effective.customInstructions ? { user_instructions: page.effective.customInstructions } : {}),
+              ...(page.site.instructions ? { site_instructions: page.site.instructions } : {})
             })
           }
         ]
@@ -801,13 +848,13 @@ async function translateWithOllama(items) {
   return validateTranslations(items, parsed.translations);
 }
 
-async function translateBatch(items) {
+async function translateBatch(items, page) {
   try {
-    if (engine.value === "ollama") {
-      return await translateWithOllama(items);
-    }
-
-    return await translateWithOpenAI(items);
+    return await SiteRules.translate(page, items, (pending, tag) =>
+      engine.value === "ollama"
+        ? translateWithOllama(pending, page, tag)
+        : translateWithOpenAI(pending, page, tag)
+    );
   } finally {
     currentController = null;
   }
@@ -851,20 +898,59 @@ function friendlyError(error) {
 }
 
 async function updatePageState() {
-  if (isTranslating) {
-    return;
-  }
-
+  if (isTranslating || !settingsReady) return;
+  const revision = ++pageRevision;
+  const defaults = getCacheProfileObject();
+  const previous = activePage;
+  activePage = null;
+  ruleEditor.lock(true);
+  translateButton.disabled = true;
+  retranslateButton.disabled = true;
+  translateSelectionButton.disabled = true;
+  showOriginalButton.disabled = true;
+  showTranslationButton.disabled = true;
+  clearCacheButton.disabled = true;
   try {
     const tab = await getActiveTab();
-    const response = await sendToTab(
-      tab.id,
-      "GET_TRANSLATION_STATE"
-    );
+    if (revision !== pageRevision) return;
+    const scope = SiteRules.scope(tab, defaults.targetLanguage);
+    if (!scope) throw new Error(msg(tab.url ? "errorProtectedPage" : "errorHostPermission"));
+    const page = await SiteRules.read(scope, defaults);
+    if (revision !== pageRevision) return;
+    const response = await sendToTab(page, "GET_TRANSLATION_STATE");
+    if (revision !== pageRevision) return;
 
+    if (!previous || previous.tabId !== page.tabId || previous.url !== page.url ||
+        previous.cacheProfile !== page.cacheProfile) {
+      document.getElementById("selectionStatus").classList.add("hidden");
+      if (previous || pageUnavailable) {
+        clearProgress();
+        showMessage(msg("statusReady"));
+      }
+    }
+    ruleEditor.show(page);
+    pageUnavailable = false;
+    activePage = page;
+    translateButton.disabled = false;
+    translateSelectionButton.disabled = false;
     updatePageDisplay(response);
   } catch (error) {
+    if (revision !== pageRevision) return;
+    activePage = null;
+    pageUnavailable = true;
+    ruleEditor.show(null);
+    translateButton.hidden = false;
+    translateButton.textContent = msg("buttonTranslatePageTo", currentTargetLanguage().label);
+    retranslateButton.hidden = true;
+    markCacheRows();
     pageState.textContent = msg("pageUnsupported");
+    pageStats.textContent = "—";
+    cacheState.textContent = "—";
+    document.getElementById("selectionStatus").classList.add("hidden");
+    clearProgress();
+    showMessage(friendlyError(error));
+  } finally {
+    if (revision === pageRevision) ruleEditor.lock(false);
   }
 }
 
@@ -895,12 +981,12 @@ async function readCacheIndex() {
 
 async function refreshCurrentPersistentStatus() {
   try {
-    const tab = await getActiveTab();
+    const page = await checkedPage();
     const response = await sendToTab(
-      tab.id,
+      page,
       "REFRESH_PERSISTENT_CACHE_STATUS"
     );
-    updatePageDisplay(response);
+    if (page === activePage) updatePageDisplay(response);
   } catch {
     // 対象外ページなどでは無視。
   }
@@ -912,6 +998,7 @@ async function refreshCacheList() {
 
     const index = await readCacheIndex();
 
+    cacheRows.clear();
     cacheList.innerHTML = "";
     cacheSummary.textContent =
       index.length > 0
@@ -924,6 +1011,11 @@ async function refreshCacheList() {
     for (const item of index) {
       const wrapper = document.createElement("div");
       wrapper.className = "cache-item";
+      cacheRows.set(wrapper, item);
+
+      const scope = document.createElement("div");
+      scope.className = "cache-scope";
+      wrapper.appendChild(scope);
 
       const url = document.createElement("div");
       url.className = "cache-item-url";
@@ -975,6 +1067,7 @@ async function refreshCacheList() {
       wrapper.appendChild(actions);
       cacheList.appendChild(wrapper);
     }
+    markCacheRows();
   } catch (error) {
     cacheSummary.textContent =
       msg("cacheListError", error?.message || String(error));
@@ -1027,9 +1120,19 @@ clearAllCachesButton.addEventListener("click", async () => {
   }
 });
 
-async function showTranslatedAfterTranslation(tabId) {
+function requireEngineForUnmatched(page, items) {
+  if (items.every(item => page.dictionary.has(item.text))) return;
+  if (engine.value === "openai" && !openaiKey.value.trim()) {
+    throw new Error(msg("errorOpenAIKeyRequired"));
+  }
+  if (engine.value === "ollama" && !ollamaModel.value) {
+    throw new Error(msg("errorOllamaModelRequired"));
+  }
+}
+
+async function showTranslatedAfterTranslation(page) {
   const response = await sendToTab(
-    tabId,
+    page,
     "SHOW_TRANSLATED_TEXT"
   );
 
@@ -1037,44 +1140,36 @@ async function showTranslatedAfterTranslation(tabId) {
   return response;
 }
 
+function showTranslationResult(key, changed, skipped) {
+  const summary = msg(key, String(changed));
+  showMessage(skipped
+    ? summary + " " + msg("glossarySkipped", String(skipped))
+    : summary);
+}
+
 translateSelectionButton.addEventListener("click", async () => {
-  if (isTranslating) return;
+  if (isTranslating || !activePage) return;
 
   cancelRequested = false;
-  cancelButton.disabled = false;
-  targetTabId = null;
+  setTranslating(true);
+  clearProgress();
 
   try {
-    // 同期チェックだけ先に行い、OpenAIの場合はユーザー操作が有効な
-    // うちに最初の非同期処理としてpermissions.request()を呼ぶ。
-    if (
-      engine.value === "openai" &&
-      !openaiKey.value.trim()
-    ) {
-      throw new Error(msg("errorOpenAIKeyRequired"));
-    }
-
-    if (
-      engine.value === "ollama" &&
-      !ollamaModel.value
-    ) {
-      throw new Error(msg("errorOllamaModelRequired"));
-    }
-
-    if (engine.value === "openai") {
+    // Keep permissions.request inside the user gesture, before any other await.
+    if (engine.value === "openai" && openaiKey.value.trim()) {
       await ensureOpenAIWebsiteContentConsent();
     }
 
     // RC2でページ側に最後の有効なSelectionを保持しているため、
     // 許可ダイアログ後でもここで安全に取得できる。
-    const tab = await getActiveTab();
-    targetTabId = tab.id;
+    const context = await checkedPage();
 
     const selected = await sendToTab(
-      targetTabId,
+      context,
       "GET_SELECTION_ITEMS"
     );
 
+    document.getElementById("selectionStatus").classList.remove("hidden");
     selectionStats.textContent =
       selected.nodeCount > 0
         ? msg("selectionStats", [String(selected.nodeCount), selected.characterCount.toLocaleString(UI_LOCALE)])
@@ -1096,8 +1191,8 @@ translateSelectionButton.addEventListener("click", async () => {
       );
     }
 
+    requireEngineForUnmatched(context, selected.items);
     await saveSettings();
-    setTranslating(true);
 
     const batches = makeBatches(selected.items);
     const allTranslations = [];
@@ -1118,9 +1213,7 @@ translateSelectionButton.addEventListener("click", async () => {
       let translations;
 
       try {
-        translations = await translateBatch(
-          batches[index]
-        );
+        translations = await translateBatch(batches[index], context);
       } catch (error) {
         if (
           cancelRequested ||
@@ -1154,66 +1247,61 @@ translateSelectionButton.addEventListener("click", async () => {
       return;
     }
 
+    const skipped = selected.items.length - allTranslations.length;
+    if (!allTranslations.length) {
+      showMessage(msg("glossarySkipped", String(skipped)));
+      return;
+    }
     const applied = await sendToTab(
-      targetTabId,
+      context,
       "APPLY_SELECTION_TRANSLATIONS",
       { translations: allTranslations }
     );
 
-    await showTranslatedAfterTranslation(targetTabId);
-
-    showMessage(
-      msg("selectionComplete", String(applied.changedCount))
-    );
+    // The content script has already displayed only the selected spans.
+    // Showing all cached translations here would also change unrelated nodes.
+    updatePageDisplay(applied);
+    showTranslationResult("selectionComplete", applied.changedCount, skipped);
   } catch (error) {
     showMessage(friendlyError(error));
   } finally {
     currentController = null;
     setTranslating(false);
-    targetTabId = null;
-    await updatePageState();
+    await Promise.all([updatePageState(), refreshCacheList()]);
   }
 });
 
-translateButton.addEventListener("click", async () => {
-  if (isTranslating) return;
+translateButton.addEventListener("click", () => translatePage(false));
+retranslateButton.addEventListener("click", () => translatePage(true));
+
+async function translatePage(retranslate) {
+  if (isTranslating || !activePage) return;
+  if (retranslate ? retranslateButton.hidden : translateButton.hidden) return;
+  if (retranslate) {
+    const cost = engine.value === "openai" ? "\n\n" + msg("retranslationCost") : "";
+    if (!confirm(msg("confirmRetranslation") + cost)) return;
+  }
 
   cancelRequested = false;
-  cancelButton.disabled = false;
-  targetTabId = null;
+  setTranslating(true);
+  clearProgress();
 
   try {
-    if (
-      engine.value === "openai" &&
-      !openaiKey.value.trim()
-    ) {
-      throw new Error(msg("errorOpenAIKeyRequired"));
-    }
-
-    if (
-      engine.value === "ollama" &&
-      !ollamaModel.value
-    ) {
-      throw new Error(msg("errorOllamaModelRequired"));
-    }
-
-    if (engine.value === "openai") {
+    if (engine.value === "openai" && openaiKey.value.trim()) {
       await ensureOpenAIWebsiteContentConsent();
     }
 
     await saveSettings();
 
-    const tab = await getActiveTab();
-    targetTabId = tab.id;
+    const context = await checkedPage();
 
-    setTranslating(true);
     setProgress(msg("progressGettingText"), 0, 1);
     showMessage(msg("messageGettingText"));
 
     const page = await sendToTab(
-      targetTabId,
-      "GET_TRANSLATION_ITEMS",
-      { untranslatedOnly: true }
+      context,
+      retranslate ? "GET_RETRANSLATION_ITEMS" : "GET_TRANSLATION_ITEMS",
+      { untranslatedOnly: !retranslate }
     );
 
     updatePageDisplay(page);
@@ -1234,10 +1322,13 @@ translateButton.addEventListener("click", async () => {
       );
     }
 
+    requireEngineForUnmatched(context, page.items);
     const batches = makeBatches(page.items);
     progress.max = batches.length;
 
     let changedTotal = 0;
+    let skipped = 0;
+    const replacements = [];
 
     for (let index = 0; index < batches.length; index += 1) {
       if (cancelRequested) break;
@@ -1255,7 +1346,7 @@ translateButton.addEventListener("click", async () => {
       let translations;
 
       try {
-        translations = await translateBatch(batches[index]);
+        translations = await translateBatch(batches[index], context);
       } catch (error) {
         if (
           cancelRequested ||
@@ -1275,6 +1366,27 @@ translateButton.addEventListener("click", async () => {
 
       if (cancelRequested) break;
 
+      skipped += batches[index].length - translations.length;
+      if (retranslate) {
+        // Preserve the previous translation if any batch is cancelled or fails.
+        if (skipped || translations.some(entry => !entry.translation.trim())) {
+          showMessage(msg("retranslationNotApplied"));
+          return;
+        }
+        for (const [i, entry] of translations.entries()) {
+          replacements.push({ ...entry, source: batches[index][i].text });
+        }
+        if (index + 1 < batches.length) {
+          setProgress(msg("progressTranslating"), index + 1, batches.length);
+          continue;
+        }
+        cancelButton.disabled = true;
+      }
+      if (!translations.length) {
+        setProgress(msg("progressTranslating"), index + 1, batches.length);
+        continue;
+      }
+
       setProgress(
         msg("progressApplying"),
         index,
@@ -1285,9 +1397,11 @@ translateButton.addEventListener("click", async () => {
 
       try {
         applied = await sendToTab(
-          targetTabId,
+          context,
           "APPLY_TRANSLATIONS",
-          { translations }
+          retranslate
+            ? { translations: replacements, replaceExisting: true }
+            : { translations }
         );
       } catch (error) {
         throw new Error(
@@ -1309,25 +1423,22 @@ translateButton.addEventListener("click", async () => {
     }
 
     if (cancelRequested) {
-      showMessage(
-        msg("translationCancelled", String(changedTotal))
-      );
+      showTranslationResult("translationCancelled", changedTotal, skipped);
+    } else if (skipped === page.items.length) {
+      showMessage(msg("glossarySkipped", String(skipped)));
     } else {
-      await showTranslatedAfterTranslation(targetTabId);
+      await showTranslatedAfterTranslation(context);
 
-      showMessage(
-        msg("translationComplete", String(changedTotal))
-      );
+      showTranslationResult("translationComplete", changedTotal, skipped);
     }
   } catch (error) {
     showMessage(friendlyError(error));
   } finally {
     currentController = null;
     setTranslating(false);
-    targetTabId = null;
-    await updatePageState();
+    await Promise.all([updatePageState(), refreshCacheList()]);
   }
-});
+}
 
 cancelButton.addEventListener("click", () => {
   if (!isTranslating) return;
@@ -1347,9 +1458,9 @@ showOriginalButton.addEventListener("click", async () => {
     showOriginalButton.disabled = true;
     showMessage(msg("messageSwitchingOriginal"));
 
-    const tab = await getActiveTab();
+    const page = await checkedPage();
     const response = await sendToTab(
-      tab.id,
+      page,
       "SHOW_ORIGINAL_TEXT"
     );
 
@@ -1369,9 +1480,9 @@ showTranslationButton.addEventListener("click", async () => {
     showTranslationButton.disabled = true;
     showMessage(msg("messageSwitchingTranslation"));
 
-    const tab = await getActiveTab();
+    const page = await checkedPage();
     const response = await sendToTab(
-      tab.id,
+      page,
       "SHOW_TRANSLATED_TEXT"
     );
 
@@ -1391,9 +1502,9 @@ clearCacheButton.addEventListener("click", async () => {
     clearCacheButton.disabled = true;
     showMessage(msg("messageDeletingCurrentCache"));
 
-    const tab = await getActiveTab();
+    const page = await checkedPage();
     const response = await sendToTab(
-      tab.id,
+      page,
       "DELETE_PERSISTENT_CACHE"
     );
 
@@ -1405,7 +1516,7 @@ clearCacheButton.addEventListener("click", async () => {
   } catch (error) {
     showMessage(friendlyError(error));
   } finally {
-    await updatePageState();
+    await Promise.all([updatePageState(), refreshCacheList()]);
   }
 });
 
@@ -1420,7 +1531,9 @@ browser.runtime.onMessage.addListener(
 
     getActiveTab()
       .then((tab) => {
-        if (sender?.tab?.id !== tab.id) {
+        if (sender?.tab?.id !== tab.id || activePage?.tabId !== tab.id ||
+            message.cacheProfile !== activePage.cacheProfile ||
+            message.pageUrl !== activePage.url || isTranslating) {
           return;
         }
 
@@ -1445,6 +1558,10 @@ browser.tabs.onActivated.addListener(() => {
   updatePageState();
 });
 
+browser.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && ruleEditor.shouldReload(changes)) updatePageState();
+});
+
 browser.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   if (
     tab.active &&
@@ -1455,7 +1572,10 @@ browser.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
 });
 
 loadSettings()
-  .then(updatePageState)
+  .then(() => {
+    settingsReady = true;
+    return updatePageState();
+  })
   .catch((error) => {
     console.error(error);
     showMessage(

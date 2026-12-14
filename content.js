@@ -22,7 +22,6 @@
   const idToNode = new Map();
   const translationById = new Map();
   const cacheByOriginal = new Map();
-  const cacheByTranslation = new Map();
   const extensionMutationCounts = new WeakMap();
 
   // 選択範囲翻訳用。GET_SELECTION_ITEMSのたびに作り直す。
@@ -37,6 +36,7 @@
   let preferredView = "translated";
   let persistentPairCount = 0;
   let currentCacheProfile = "";
+  let currentPageUrl = "";
   let currentCacheProfileMeta = null;
   let profileLoadPromise = Promise.resolve();
 
@@ -80,7 +80,6 @@
   function resetProfileMemory() {
     translationById.clear();
     cacheByOriginal.clear();
-    cacheByTranslation.clear();
     persistentPairCount = 0;
   }
 
@@ -106,7 +105,7 @@
       // 現在画面に旧プロファイルの訳文が表示されている場合だけ、
       // 翻訳設定を切り替える前に保持済み原文へ戻す。
       if (
-        current === translated &&
+        (current === translated || node.nodeValue === pair.selectionPreview) &&
         setNodeRawText(node, pair.original)
       ) {
         changedCount += 1;
@@ -123,7 +122,8 @@
         ? profile
         : DEFAULT_CACHE_PROFILE;
 
-    if (nextProfile === currentCacheProfile) {
+    const nextUrl = canonicalPageUrl();
+    if (nextProfile === currentCacheProfile && nextUrl === currentPageUrl) {
       if (meta) {
         currentCacheProfileMeta = meta;
       }
@@ -133,8 +133,11 @@
 
     if (currentCacheProfile) {
       restoreOriginalBeforeProfileSwitch();
+      selectionRecords.clear();
+      if (nextUrl !== currentPageUrl) lastSelectionSnapshot = [];
     }
 
+    currentPageUrl = nextUrl;
     currentCacheProfile = nextProfile;
     currentCacheProfileMeta = meta;
     resetProfileMemory();
@@ -164,8 +167,8 @@
     );
   }
 
-  function isTranslatableTextNode(node) {
-    const text = node.nodeValue?.trim();
+  function isTranslatableTextNode(node, source = node.nodeValue) {
+    const text = source?.trim();
 
     if (!text || text.length < 2) return false;
 
@@ -222,19 +225,13 @@
 
   function indexPair(pair) {
     const originalKey = normalizeText(pair.original);
-    const translationKey = normalizeText(pair.translation);
-
     if (originalKey) {
       cacheByOriginal.set(originalKey, pair);
     }
-
-    if (translationKey) {
-      cacheByTranslation.set(translationKey, pair);
-    }
   }
 
-  function rememberPair(id, original, translation) {
-    const pair = { original, translation };
+  function rememberPair(id, original, translation, partial = false) {
+    const pair = { original, translation, partial };
     translationById.set(id, pair);
     indexPair(pair);
     return pair;
@@ -251,10 +248,9 @@
       return null;
     }
 
-    const pair =
-      cacheByOriginal.get(key) ??
-      cacheByTranslation.get(key) ??
-      null;
+    // A page can contain both a glossary source and its target as real text.
+    // Only an already tracked node may be identified by its translated value.
+    const pair = cacheByOriginal.get(key) ?? null;
 
     if (pair) {
       translationById.set(id, pair);
@@ -267,7 +263,7 @@
     const current = node.nodeValue ?? "";
     const leading = current.match(/^\s*/)?.[0] ?? "";
     const trailing = current.match(/\s*$/)?.[0] ?? "";
-    const nextValue = `${leading}${text}${trailing}`;
+    const nextValue = `${leading}${text.trim()}${trailing}`;
 
     if (current === nextValue) {
       return false;
@@ -462,6 +458,9 @@
     const items = [];
 
     for (const record of snapshot) {
+      const pair = translationById.get(record.nodeId);
+      if (pair && normalizeText(idToNode.get(record.nodeId)?.nodeValue) !==
+          normalizeText(pair.original)) continue;
       const selectionId =
         `selection:${record.nodeId}:${record.start}:${record.end}`;
 
@@ -513,36 +512,40 @@
     let node;
 
     while ((node = walker.nextNode())) {
-      if (!isTranslatableTextNode(node)) continue;
+      // A valid original may have been translated to a single character.
+      const tracked = translationById.get(nodeToId.get(node));
+      if (!isTranslatableTextNode(node, tracked?.original)) continue;
 
       const id = getOrAssignId(node);
       const text = node.nodeValue?.trim() ?? "";
 
-      if (!text) continue;
+      if (!text && !tracked) continue;
 
       const pair = adoptCachedPair(node, id, text);
 
-      if (untranslatedOnly && pair) {
+      if (untranslatedOnly && pair && !pair.partial) {
         continue;
       }
 
-      items.push({ id, text });
+      // Always start from the original, even in translated or mixed view.
+      items.push({ id, text: pair?.original.trim() ?? text });
     }
 
     return items;
   }
 
-  function collectUniquePairs() {
+  function collectUniquePairs(source) {
     const unique = new Map();
 
-    for (const pair of cacheByOriginal.values()) {
+    for (const pair of source.values()) {
       const key = normalizeText(pair.original);
 
       if (!key) continue;
 
       unique.set(key, {
         original: pair.original,
-        translation: pair.translation
+        translation: pair.translation,
+        ...(pair.partial ? { partial: true } : {})
       });
     }
 
@@ -575,8 +578,8 @@
     });
   }
 
-  async function savePersistentCache() {
-    const pairs = collectUniquePairs();
+  async function savePersistentCache(source = cacheByOriginal) {
+    const pairs = collectUniquePairs(source);
     const key = cacheStorageKey();
     const url = canonicalPageUrl();
 
@@ -594,10 +597,6 @@
       pairs
     };
 
-    await browser.storage.local.set({
-      [key]: entry
-    });
-
     const stored = await browser.storage.local.get(CACHE_INDEX_KEY);
     const index = Array.isArray(stored[CACHE_INDEX_KEY])
       ? stored[CACHE_INDEX_KEY]
@@ -610,24 +609,28 @@
     nextIndex.unshift({
       key,
       url,
-      profile: currentCacheProfile,
-      profileMeta: currentCacheProfileMeta,
+      profile: entry.profile,
+      profileMeta: entry.profileMeta,
       updatedAt: entry.updatedAt,
       pairCount: pairs.length
     });
 
     await browser.storage.local.set({
+      [key]: entry,
       [CACHE_INDEX_KEY]: nextIndex
     });
 
-    persistentPairCount = pairs.length;
+    if (currentPageUrl === url && currentCacheProfile === entry.profile) {
+      persistentPairCount = pairs.length;
+    }
 
-    await prunePersistentCache();
+    if (nextIndex.length > MAX_CACHED_PAGES) await prunePersistentCache();
   }
 
   async function loadPersistentCache() {
     const key = cacheStorageKey();
     const stored = await browser.storage.local.get(key);
+    if (key !== cacheStorageKey() || currentPageUrl !== canonicalPageUrl()) return;
     const entry = stored[key];
 
     if (!entry || !Array.isArray(entry.pairs)) {
@@ -660,7 +663,8 @@
 
       indexPair({
         original: pair.original,
-        translation: pair.translation
+        translation: pair.translation,
+        partial: pair.partial === true
       });
     }
 
@@ -686,8 +690,44 @@
     persistentPairCount = 0;
   }
 
-  async function applyTranslations(translations) {
+  async function replaceTranslations(translations) {
+    // Stage the complete result. A failed write must leave the previous
+    // translation available both on screen and in the tab's memory.
+    const profile = currentCacheProfile;
+    const url = currentPageUrl;
+    const originals = new Map(collectItems().map(item => [item.id, item.text]));
+    const nextCache = new Map(cacheByOriginal);
+    const changes = [];
+    for (const { id, translation, source } of translations) {
+      const node = idToNode.get(id);
+      if (!node?.isConnected || typeof translation !== "string" || !translation.trim() ||
+          !originals.has(id) || originals.get(id) !== source) {
+        throw new Error(browser.i18n.getMessage("retranslationNotApplied"));
+      }
+      const before = node.nodeValue;
+      const original = translationById.get(id)?.original ?? before;
+      nextCache.set(normalizeText(original), { original, translation });
+      changes.push({ id, node, before, original, translation });
+    }
+
+    await savePersistentCache(nextCache);
+    if (profile !== currentCacheProfile || url !== currentPageUrl || url !== canonicalPageUrl()) {
+      throw new Error(browser.i18n.getMessage("errorPageDisconnected"));
+    }
+
+    let changedCount = 0;
+    for (const { id, node, before, original, translation } of changes) {
+      if (!node.isConnected || node.nodeValue !== before) continue;
+      rememberPair(id, original, translation);
+      if (preferredView === "translated") setNodeText(node, translation);
+      changedCount += 1;
+    }
+    return changedCount;
+  }
+
+  async function applyTranslations(translations, replaceExisting = false) {
     await profileLoadPromise;
+    if (replaceExisting) return replaceTranslations(translations);
 
     let changedCount = 0;
 
@@ -705,20 +745,16 @@
 
       let pair = translationById.get(id);
 
-      if (!pair) {
+      if (!pair || pair.partial) {
         pair = rememberPair(
           id,
-          node.nodeValue ?? "",
+          pair?.original ?? node.nodeValue ?? "",
           entry.translation
         );
-      }
-
-      if (
-        preferredView === "translated" &&
-        setNodeText(node, pair.translation)
-      ) {
         changedCount += 1;
       }
+
+      if (preferredView === "translated") setNodeText(node, pair.translation);
     }
 
     await savePersistentCache();
@@ -755,6 +791,7 @@
     }
 
     let changedCount = 0;
+    let cacheChanged = false;
 
     for (const [nodeId, records] of byNodeId.entries()) {
       const node = idToNode.get(nodeId);
@@ -793,22 +830,35 @@
         continue;
       }
 
-      rememberPair(
-        nodeId,
-        originalFull,
-        nextFull
-      );
-
-      if (preferredView === "translated") {
-        setNodeRawText(node, nextFull);
+      const tracked = translationById.get(nodeId);
+      const saved = tracked && !tracked.partial
+        ? tracked
+        : cacheByOriginal.get(normalizeText(originalFull));
+      if (saved && !saved.partial) {
+        // A selection is a temporary view of this node. Keep its complete
+        // translation for view toggles, other occurrences and page reloads.
+        translationById.set(nodeId, {
+          ...saved, original: originalFull, selectionPreview: nextFull
+        });
+      } else {
+        rememberPair(
+          nodeId,
+          originalFull,
+          nextFull,
+          records.length !== 1 || records[0].originalSegment !== originalFull.trim()
+        );
+        cacheChanged = true;
       }
 
+      // This is an explicit request to display the selected spans, even
+      // when the rest of the page has been switched back to its original.
+      setNodeRawText(node, nextFull);
       changedCount += records.length;
     }
 
     selectionRecords.clear();
     lastSelectionSnapshot = [];
-    await savePersistentCache();
+    if (cacheChanged) await savePersistentCache();
 
     return changedCount;
   }
@@ -828,6 +878,7 @@
         continue;
       }
 
+      if (pair.selectionPreview !== undefined) delete pair.selectionPreview;
       if (setNodeText(node, pair.original)) {
         changedCount += 1;
       }
@@ -851,6 +902,7 @@
         continue;
       }
 
+      if (pair.selectionPreview !== undefined) delete pair.selectionPreview;
       if (setNodeText(node, pair.translation)) {
         changedCount += 1;
       }
@@ -867,6 +919,7 @@
     });
 
     let cachedCount = 0;
+    let hasPartialSelection = false;
     let shownAsTranslationCount = 0;
     let shownAsOriginalCount = 0;
 
@@ -878,6 +931,7 @@
       }
 
       cachedCount += 1;
+      if (pair.partial) hasPartialSelection = true;
 
       const current = normalizeText(node.nodeValue);
 
@@ -903,10 +957,12 @@
 
     return {
       cachedCount,
+      hasPartialSelection,
       translatedCount: cachedCount,
       hasTranslationCache:
         cachedCount > 0 || persistentPairCount > 0,
       persistentPairCount,
+      persistentCacheKey: persistentPairCount > 0 ? cacheStorageKey() : null,
       isTranslated:
         cachedCount > 0 &&
         displayMode === "translated",
@@ -931,6 +987,8 @@
 
       browser.runtime.sendMessage({
         type: "PAGE_CONTENT_CHANGED",
+        pageUrl: currentPageUrl,
+        cacheProfile: currentCacheProfile,
         ...state
       }).catch(() => {});
     }, 500);
@@ -952,7 +1010,8 @@
 
         const matchesKnownPair =
           currentKey === normalizeText(pair.original) ||
-          currentKey === normalizeText(pair.translation);
+          currentKey === normalizeText(pair.translation) ||
+          node.nodeValue === pair.selectionPreview;
 
         if (!matchesKnownPair) {
           translationById.delete(id);
@@ -997,10 +1056,21 @@
   browser.runtime.onMessage.addListener((message) => {
     const run = async () => {
       if (message?.type !== "PING_CONTENT_SCRIPT") {
+        const disconnected = () => ({
+          ok: false,
+          error: browser.i18n.getMessage("errorPageDisconnected")
+        });
+        if (message?.expectedUrl && message.expectedUrl !== canonicalPageUrl()) {
+          return disconnected();
+        }
         await ensureCacheProfile(
           message?.cacheProfile,
           message?.cacheProfileMeta ?? null
         );
+        if (currentPageUrl !== canonicalPageUrl() ||
+            (message?.cacheProfile && message.cacheProfile !== currentCacheProfile)) {
+          return disconnected();
+        }
       }
 
       if (message?.type === "PING_CONTENT_SCRIPT") {
@@ -1017,10 +1087,11 @@
         };
       }
 
-      if (message?.type === "GET_TRANSLATION_ITEMS") {
+      if (message?.type === "GET_TRANSLATION_ITEMS" ||
+          message?.type === "GET_RETRANSLATION_ITEMS") {
         const items = collectItems({
-          untranslatedOnly:
-            message?.untranslatedOnly === true
+          untranslatedOnly: message.type === "GET_TRANSLATION_ITEMS" &&
+            message.untranslatedOnly === true
         });
 
         return {
@@ -1039,7 +1110,7 @@
         return {
           ok: true,
           changedCount: await applyTranslations(
-            message.translations ?? []
+            message.translations ?? [], message.replaceExisting === true
           ),
           ...(await getState())
         };

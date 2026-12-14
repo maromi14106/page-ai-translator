@@ -595,6 +595,150 @@
       }
     }
   },
+  "siteHeading": {
+    "message": "Glosario y reglas por sitio"
+  },
+  "globalRules": {
+    "message": "Reglas de traducción generales"
+  },
+  "commonTab": {
+    "message": "Todos los sitios"
+  },
+  "siteTab": {
+    "message": "Este sitio"
+  },
+  "siteGlossaryLabel": {
+    "message": "Glosario"
+  },
+  "siteGlossaryExample": {
+    "message": "Fireball = Bola de fuego"
+  },
+  "siteFormat": {
+    "message": "Un par por línea en el formato original = traducción. Se distinguen mayúsculas y minúsculas."
+  },
+  "siteInstructionsLabel": {
+    "message": "Reglas adicionales para este sitio"
+  },
+  "inheritGlobal": {
+    "message": "Usar valor general"
+  },
+  "siteHelp": {
+    "message": "Solo para este sitio e idioma de destino. Sus términos tienen prioridad sobre los generales."
+  },
+  "glossaryPrivacy": {
+    "message": "Las coincidencias exactas se sustituyen localmente. La IA recibe el texto con marcadores y las reglas adicionales. Los términos se restauran en el dispositivo."
+  },
+  "glossarySkipped": {
+    "message": "No se pudieron restaurar los términos en $COUNT$ segmentos. Se conservó el texto original.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteSave": {
+    "message": "Guardar"
+  },
+  "siteRevert": {
+    "message": "Descartar"
+  },
+  "siteRemove": {
+    "message": "Eliminar"
+  },
+  "siteSaved": {
+    "message": "Guardado. Se aplicará en la próxima traducción."
+  },
+  "siteDeleted": {
+    "message": "Ajustes seleccionados eliminados."
+  },
+  "siteActive": {
+    "message": "Reglas del sitio activas"
+  },
+  "siteUnsaved": {
+    "message": "Sin guardar"
+  },
+  "siteDraftHint": {
+    "message": "Hasta que guardes, se usarán los ajustes anteriores."
+  },
+  "glossaryCount": {
+    "message": "Glosario ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteConfirmDelete": {
+    "message": "¿Eliminar los ajustes de esta sección para $SCOPE$?",
+    "placeholders": {
+      "scope": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteInvalidTerm": {
+    "message": "Usa original = traducción en la línea $LINE$.",
+    "placeholders": {
+      "line": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteDuplicateTerm": {
+    "message": "Término original duplicado en la línea $LINE$.",
+    "placeholders": {
+      "line": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryTooLong": {
+    "message": "El glosario con formato no puede superar los $COUNT$ caracteres.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryImport": {
+    "message": "Importar JSON"
+  },
+  "glossaryExport": {
+    "message": "Exportar JSON"
+  },
+  "glossaryReplace": {
+    "message": "¿Reemplazar la lista por el glosario importado? Revísalo antes de guardar."
+  },
+  "glossaryLanguageMismatch": {
+    "message": "Cambia al idioma de destino del glosario importado."
+  },
+  "glossaryInvalidFile": {
+    "message": "Elige un glosario JSON exportado por esta extensión."
+  },
+  "buttonRetranslate": {
+    "message": "Volver a traducir toda la página desde el original"
+  },
+  "confirmRetranslation": {
+    "message": "¿Volver a traducir toda la página desde el original con el motor seleccionado y reemplazar la traducción de la configuración actual?"
+  },
+  "retranslationCost": {
+    "message": "El uso de la API de OpenAI puede generar cargos."
+  },
+  "retranslationNotApplied": {
+    "message": "El texto original cambió o no se pudo verificar parte del resultado. Se conservó la traducción anterior."
+  },
+  "cacheForSettings": {
+    "message": "Esta página · Configuración actual"
+  },
+  "cacheOtherSettings": {
+    "message": "Esta página · Otra configuración"
+  },
+  "cacheSiteRules": {
+    "message": "Reglas del sitio"
+  },
+  "cacheExtraRules": {
+    "message": "Reglas adicionales"
+  },
   "initializationError": {
     "message": "Error de inicialización: $ERROR$",
     "placeholders": {

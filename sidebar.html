@@ -10,10 +10,8 @@
   <main>
     <header class="app-header">
       <img src="icons/icon-32.png" width="28" height="28" alt="">
-      <div>
-        <h1>Page AI Translator</h1>
-        <p class="version">v1.1.0</p>
-      </div>
+      <h1>Page AI Translator</h1>
+      <p class="version">v1.2.0</p>
     </header>
 
     <section class="card">
@@ -59,9 +57,7 @@
       </div>
     </section>
 
-    <section class="card">
-      <h2 data-i18n="headingTranslationRules">翻訳ルール</h2>
-
+    <fieldset id="translationControls" class="card">
       <label for="targetLanguage" data-i18n="labelTargetLanguage">翻訳先言語</label>
       <select id="targetLanguage">
         <option value="ja">日本語</option>
@@ -74,31 +70,6 @@
         <option value="es">Español</option>
       </select>
 
-      <label for="translationStyle" data-i18n="labelTranslationStyle">訳し方</label>
-      <select id="translationStyle">
-        <option value="natural" data-i18n="styleNatural">自然で読みやすく</option>
-        <option value="faithful" data-i18n="styleFaithful">原文に忠実</option>
-        <option value="concise" data-i18n="styleConcise">簡潔に</option>
-      </select>
-
-      <label for="terminologyPolicy" data-i18n="labelTerminology">専門用語</label>
-      <select id="terminologyPolicy">
-        <option value="balanced" data-i18n="terminologyBalanced">翻訳先言語として自然な表現を優先</option>
-        <option value="preserve" data-i18n="terminologyPreserve">一般的な専門用語は原語を優先</option>
-        <option value="japanese" data-i18n="terminologyTranslate">可能な範囲で翻訳先言語に訳す</option>
-      </select>
-
-      <label for="customInstructions" data-i18n="labelCustomInstructions">追加ルール（任意）</label>
-      <textarea
-        id="customInstructions"
-        rows="4"
-        maxlength="1000"
-        placeholder="例: ゲーム内のスキル名は英語のまま残す" data-i18n-placeholder="placeholderCustomInstructions"
-      ></textarea>
-      <p class="hint" data-i18n="hintRulesApply">この設定は全文翻訳と選択範囲翻訳の両方に適用されます。</p>
-    </section>
-
-    <section class="card">
       <div class="status-row">
         <span data-i18n="labelPageState">ページ状態</span>
         <strong id="pageState" data-i18n="statusChecking">確認中…</strong>
@@ -109,37 +80,24 @@
         <strong id="pageStats">—</strong>
       </div>
 
-      <div class="status-row">
-        <span data-i18n="labelSavedCache">保存キャッシュ</span>
-        <strong id="cacheState" data-i18n="statusChecking">確認中…</strong>
-      </div>
+      <button id="ruleSummary" class="rule-summary" type="button" aria-controls="sitePanel" disabled></button>
 
-      <button id="clearCacheButton" class="ghost compact-button" type="button" data-i18n="buttonClearCurrentCache">
-        現在設定の保存キャッシュを削除
+      <button id="translateButton" type="button" disabled data-i18n="buttonTranslateUntranslated">
+        未翻訳部分を翻訳
       </button>
-</section>
 
+      <button id="retranslateButton" type="button" hidden disabled data-i18n="buttonRetranslate">
+        原文からページ全体を再翻訳
+      </button>
 
-    <section class="card">
-      <h2 data-i18n="headingSelectionTranslation">選択範囲翻訳</h2>
-      <p class="hint selection-help" data-i18n="hintSelectionTranslation">
-        Webページ上で文章を選択してから押してください。選択した部分だけをページ内で翻訳します。
-      </p>
-
-      <div class="status-row">
+      <button id="translateSelectionButton" class="secondary" type="button" disabled data-i18n="buttonTranslateSelection">
+        選択範囲を翻訳
+      </button>
+      <p class="hint selection-help" data-i18n="hintSelectionTranslation">Webページ上で文章を選択してから押してください。選択した部分だけをページ内で翻訳します。</p>
+      <div id="selectionStatus" class="status-row hidden">
         <span data-i18n="labelSelection">選択範囲</span>
         <strong id="selectionStats" data-i18n="statusUnchecked">未確認</strong>
       </div>
-
-      <button id="translateSelectionButton" class="secondary" type="button" data-i18n="buttonTranslateSelection">
-        選択範囲を翻訳
-      </button>
-    </section>
-
-    <section class="card">
-      <button id="translateButton" type="button" data-i18n="buttonTranslateUntranslated">
-        未翻訳部分を翻訳
-      </button>
 
       <button id="cancelButton" class="danger hidden" type="button" data-i18n="buttonCancelTranslation">
         翻訳をキャンセル
@@ -165,30 +123,106 @@
       <section id="result" class="result" aria-live="polite">
         <p data-i18n="statusReady">準備完了。</p>
       </section>
-    </section>
+    </fieldset>
 
 
-    <section class="card">
+    <details id="sitePanel" class="card">
+      <summary>
+        <span data-i18n="siteHeading">用語集とサイト別ルール</span>
+        <span id="siteBadge" class="site-badge" aria-live="polite"></span>
+      </summary>
+      <fieldset id="siteFields" disabled>
+        <div class="rule-tabs">
+          <button id="commonTab" type="button" aria-pressed="true" data-i18n="commonTab">全サイト共通</button>
+          <button id="siteTab" type="button" aria-pressed="false" data-i18n="siteTab">このサイト</button>
+        </div>
+        <bdi id="siteScope" dir="auto"></bdi>
+        <label for="siteGlossary" data-i18n="siteGlossaryLabel">用語集</label>
+        <textarea id="siteGlossary" rows="4" maxlength="10000" spellcheck="false"
+          placeholder="Fireball = ファイアボール" data-i18n-placeholder="siteGlossaryExample"
+          aria-describedby="siteFormat"></textarea>
+        <p id="siteFormat" class="hint" data-i18n="siteFormat">1行に1組、原語 = 訳語 の形式で入力します。</p>
+        <div class="glossary-files">
+          <input type="file" id="importFile" accept=".json,application/json" hidden>
+          <button type="button" id="importTerms" class="link-button" data-i18n="glossaryImport">JSONを読み込む</button>
+          <button type="button" id="exportTerms" class="link-button" data-i18n="glossaryExport">JSONに書き出す</button>
+        </div>
+        <div id="siteOverrides" hidden>
+          <label for="siteStyle" data-i18n="labelTranslationStyle">訳し方</label>
+          <select id="siteStyle"><option value="" data-i18n="inheritGlobal">共通設定を使う</option></select>
+          <label for="sitePolicy" data-i18n="labelTerminology">専門用語</label>
+          <select id="sitePolicy"><option value="" data-i18n="inheritGlobal">共通設定を使う</option></select>
+          <label for="siteInstructions" data-i18n="siteInstructionsLabel">このサイトの追加ルール</label>
+          <textarea id="siteInstructions" rows="2" maxlength="1000"></textarea>
+          <p class="hint" data-i18n="siteHelp">同じ原語にはこのサイトの訳語を優先します。</p>
+        </div>
+        <p class="hint" data-i18n="glossaryPrivacy">完全一致は端末内で置換します。文中の用語は記号に置き換えて追加ルールとともにAIへ送り、訳語を端末内で戻します。</p>
+        <div class="site-actions">
+          <button id="saveSite" type="button" data-i18n="siteSave">保存</button>
+          <button id="revertSite" class="ghost" type="button" data-i18n="siteRevert">変更を破棄</button>
+          <button id="removeSite" class="ghost" type="button" data-i18n="siteRemove">削除</button>
+        </div>
+      </fieldset>
+      <p id="siteFeedback" role="status" aria-live="polite"></p>
+    </details>
+
+    <details class="card">
+      <summary data-i18n="globalRules">全サイト共通の翻訳ルール</summary>
+      <label for="translationStyle" data-i18n="labelTranslationStyle">訳し方</label>
+      <select id="translationStyle">
+        <option value="natural" data-i18n="styleNatural">自然で読みやすく</option>
+        <option value="faithful" data-i18n="styleFaithful">原文に忠実</option>
+        <option value="concise" data-i18n="styleConcise">簡潔に</option>
+      </select>
+
+      <label for="terminologyPolicy" data-i18n="labelTerminology">専門用語</label>
+      <select id="terminologyPolicy">
+        <option value="balanced" data-i18n="terminologyBalanced">翻訳先言語として自然な表現を優先</option>
+        <option value="preserve" data-i18n="terminologyPreserve">一般的な専門用語は原語を優先</option>
+        <option value="japanese" data-i18n="terminologyTranslate">可能な範囲で翻訳先言語に訳す</option>
+      </select>
+
+      <label for="customInstructions" data-i18n="labelCustomInstructions">追加ルール（任意）</label>
+      <textarea
+        id="customInstructions"
+        rows="4"
+        maxlength="1000"
+        placeholder="例: ゲーム内のスキル名は英語のまま残す" data-i18n-placeholder="placeholderCustomInstructions"
+      ></textarea>
+      <p class="hint" data-i18n="hintRulesApply">この設定は全文翻訳と選択範囲翻訳の両方に適用されます。</p>
+    </details>
+
+    <details class="card">
+      <summary data-i18n="headingCacheManagement">キャッシュ管理</summary>
+      <div class="status-row">
+        <span data-i18n="cacheForSettings">このページ・現在の設定</span>
+        <strong id="cacheState" data-i18n="statusChecking">確認中…</strong>
+      </div>
+
+      <button id="clearCacheButton" class="ghost compact-button" type="button" data-i18n="buttonClearCurrentCache">
+        現在設定の保存キャッシュを削除
+      </button>
       <div class="label-row">
-        <h2 data-i18n="headingCacheManagement">キャッシュ管理</h2>
+        <p id="cacheSummary" class="hint" data-i18n="cacheSummaryChecking">保存済みキャッシュを確認しています…</p>
         <button id="refreshCacheListButton" class="link-button" type="button" data-i18n="buttonRefreshList">
           一覧を更新
         </button>
       </div>
 
-      <p id="cacheSummary" class="hint" data-i18n="cacheSummaryChecking">保存済みキャッシュを確認しています…</p>
       <div id="cacheList" class="cache-list"></div>
 
       <button id="clearAllCachesButton" class="danger compact-button" type="button" data-i18n="buttonClearAllCaches">
         翻訳キャッシュをすべて削除
       </button>
-    </section>
+    </details>
 
     <p class="footer-note" data-i18n="footerShortcut">
       Ctrl + Shift + . でサイドバーを開閉できます。
     </p>
   </main>
 
+  <script src="site-rules.js"></script>
+  <script src="rules-editor.js"></script>
   <script src="sidebar.js"></script>
 </body>
 </html>

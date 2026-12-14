@@ -595,6 +595,150 @@
       }
     }
   },
+  "siteHeading": {
+    "message": "Glossaire et règles par site"
+  },
+  "globalRules": {
+    "message": "Règles de traduction générales"
+  },
+  "commonTab": {
+    "message": "Tous les sites"
+  },
+  "siteTab": {
+    "message": "Ce site"
+  },
+  "siteGlossaryLabel": {
+    "message": "Glossaire"
+  },
+  "siteGlossaryExample": {
+    "message": "Fireball = Boule de feu"
+  },
+  "siteFormat": {
+    "message": "Une paire par ligne au format original = traduction. La casse est prise en compte."
+  },
+  "siteInstructionsLabel": {
+    "message": "Règles supplémentaires pour ce site"
+  },
+  "inheritGlobal": {
+    "message": "Utiliser le réglage par défaut"
+  },
+  "siteHelp": {
+    "message": "Uniquement pour ce site et cette langue cible. Les termes du site sont prioritaires."
+  },
+  "glossaryPrivacy": {
+    "message": "Les correspondances exactes sont remplacées localement. L’IA reçoit le texte avec des marqueurs et vos règles supplémentaires. Les termes sont rétablis sur votre appareil."
+  },
+  "glossarySkipped": {
+    "message": "Impossible de rétablir les termes du glossaire dans $COUNT$ passages. Le texte original a été conservé.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteSave": {
+    "message": "Enregistrer"
+  },
+  "siteRevert": {
+    "message": "Annuler les modifications"
+  },
+  "siteRemove": {
+    "message": "Supprimer"
+  },
+  "siteSaved": {
+    "message": "Enregistré pour la prochaine traduction."
+  },
+  "siteDeleted": {
+    "message": "Réglages sélectionnés supprimés."
+  },
+  "siteActive": {
+    "message": "Règles du site actives"
+  },
+  "siteUnsaved": {
+    "message": "Non enregistré"
+  },
+  "siteDraftHint": {
+    "message": "Les réglages précédents restent actifs jusqu’à l’enregistrement."
+  },
+  "glossaryCount": {
+    "message": "Glossaire ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteConfirmDelete": {
+    "message": "Supprimer les réglages de cette section pour $SCOPE$ ?",
+    "placeholders": {
+      "scope": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteInvalidTerm": {
+    "message": "Utilisez le format original = traduction à la ligne $LINE$.",
+    "placeholders": {
+      "line": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteDuplicateTerm": {
+    "message": "Terme source en double à la ligne $LINE$.",
+    "placeholders": {
+      "line": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryTooLong": {
+    "message": "Le glossaire mis en forme est limité à $COUNT$ caractères.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryImport": {
+    "message": "Importer du JSON"
+  },
+  "glossaryExport": {
+    "message": "Exporter en JSON"
+  },
+  "glossaryReplace": {
+    "message": "Remplacer la liste par le glossaire importé ? Vérifiez-le avant d’enregistrer."
+  },
+  "glossaryLanguageMismatch": {
+    "message": "Choisissez la langue cible du glossaire importé."
+  },
+  "glossaryInvalidFile": {
+    "message": "Choisissez un glossaire JSON exporté par cette extension."
+  },
+  "buttonRetranslate": {
+    "message": "Retraduire toute la page à partir de l’original"
+  },
+  "confirmRetranslation": {
+    "message": "Retraduire toute la page à partir de l’original avec le moteur sélectionné et remplacer la traduction correspondant à ces réglages ?"
+  },
+  "retranslationCost": {
+    "message": "L’utilisation de l’API OpenAI peut entraîner des frais."
+  },
+  "retranslationNotApplied": {
+    "message": "Le texte source a changé ou une partie du résultat n’a pas pu être vérifiée. La traduction précédente a été conservée."
+  },
+  "cacheForSettings": {
+    "message": "Cette page · Réglages actuels"
+  },
+  "cacheOtherSettings": {
+    "message": "Cette page · Autres réglages"
+  },
+  "cacheSiteRules": {
+    "message": "Règles du site"
+  },
+  "cacheExtraRules": {
+    "message": "Règles supplémentaires"
+  },
   "initializationError": {
     "message": "Erreur d’initialisation : $ERROR$",
     "placeholders": {

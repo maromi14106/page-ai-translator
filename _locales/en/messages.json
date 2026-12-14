@@ -595,6 +595,150 @@
       }
     }
   },
+  "siteHeading": {
+    "message": "Glossary and site rules"
+  },
+  "globalRules": {
+    "message": "Default translation rules"
+  },
+  "commonTab": {
+    "message": "All sites"
+  },
+  "siteTab": {
+    "message": "This site"
+  },
+  "siteGlossaryLabel": {
+    "message": "Glossary"
+  },
+  "siteGlossaryExample": {
+    "message": "火球 = Fireball"
+  },
+  "siteFormat": {
+    "message": "Enter one pair per line using source = translation. Matching is case-sensitive."
+  },
+  "siteInstructionsLabel": {
+    "message": "Extra rules for this site"
+  },
+  "inheritGlobal": {
+    "message": "Use default"
+  },
+  "siteHelp": {
+    "message": "Applies only to this site and target language. Site terms override shared terms."
+  },
+  "glossaryPrivacy": {
+    "message": "Exact matches are replaced locally. The AI receives text with markers for glossary terms and your extra rules. Terms are restored locally."
+  },
+  "glossarySkipped": {
+    "message": "Glossary terms could not be restored in $COUNT$ text segments. The original text was kept.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteSave": {
+    "message": "Save"
+  },
+  "siteRevert": {
+    "message": "Discard edits"
+  },
+  "siteRemove": {
+    "message": "Delete"
+  },
+  "siteSaved": {
+    "message": "Saved. Applies to the next translation."
+  },
+  "siteDeleted": {
+    "message": "Selected settings deleted."
+  },
+  "siteActive": {
+    "message": "Site rules active"
+  },
+  "siteUnsaved": {
+    "message": "Unsaved"
+  },
+  "siteDraftHint": {
+    "message": "Translations use your previous settings until you save."
+  },
+  "glossaryCount": {
+    "message": "Glossary ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteConfirmDelete": {
+    "message": "Delete the settings in this section for $SCOPE$?",
+    "placeholders": {
+      "scope": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteInvalidTerm": {
+    "message": "Use source = translation on line $LINE$.",
+    "placeholders": {
+      "line": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteDuplicateTerm": {
+    "message": "Duplicate source term on line $LINE$.",
+    "placeholders": {
+      "line": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryTooLong": {
+    "message": "The formatted glossary must fit within $COUNT$ characters.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryImport": {
+    "message": "Import JSON"
+  },
+  "glossaryExport": {
+    "message": "Export JSON"
+  },
+  "glossaryReplace": {
+    "message": "Replace the current list with the imported glossary? Review it before saving."
+  },
+  "glossaryLanguageMismatch": {
+    "message": "Switch to the target language of the imported glossary."
+  },
+  "glossaryInvalidFile": {
+    "message": "Choose a glossary JSON file exported by this extension."
+  },
+  "buttonRetranslate": {
+    "message": "Retranslate the entire page from the original"
+  },
+  "confirmRetranslation": {
+    "message": "Use the selected engine to retranslate the entire page from the original and replace the translation for these settings?"
+  },
+  "retranslationCost": {
+    "message": "OpenAI API charges may apply."
+  },
+  "retranslationNotApplied": {
+    "message": "The source changed or part of the result could not be verified. The previous translation was kept."
+  },
+  "cacheForSettings": {
+    "message": "This page · Current settings"
+  },
+  "cacheOtherSettings": {
+    "message": "This page · Other settings"
+  },
+  "cacheSiteRules": {
+    "message": "Site rules"
+  },
+  "cacheExtraRules": {
+    "message": "Additional rules"
+  },
   "initializationError": {
     "message": "Initialization error: $ERROR$",
     "placeholders": {

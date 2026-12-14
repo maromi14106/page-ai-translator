@@ -1,6 +1,10 @@
 :root {
   color-scheme: light dark;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 14px;
+  --accent: light-dark(#2459c5, #98bcff);
+  --tint: color-mix(in srgb, var(--accent) 9%, Canvas);
+  --edge: color-mix(in srgb, CanvasText 17%, transparent);
 }
 
 * {
@@ -10,12 +14,12 @@
 body {
   min-width: 260px;
   margin: 0;
-  background: Canvas;
+  background: color-mix(in srgb, Canvas 96%, var(--accent));
   color: CanvasText;
 }
 
 main {
-  padding: 14px;
+  padding: 12px;
 }
 
 .app-header {
@@ -31,15 +35,17 @@ h1 {
 }
 
 .version {
-  margin: 2px 0 0;
+  margin: 0 0 0 auto;
   font-size: 11px;
   opacity: 0.65;
+  white-space: nowrap;
 }
 
 .card {
-  margin-bottom: 12px;
+  background: Canvas;
+  margin-bottom: 10px;
   padding: 12px;
-  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border: 1px solid var(--edge);
   border-radius: 10px;
 }
 
@@ -74,12 +80,14 @@ button {
   font: inherit;
   font-weight: 650;
   cursor: pointer;
-  background: #2f6feb;
+  background: #2459c5;
   color: white;
+  overflow-wrap: anywhere;
 }
 
 button.secondary {
-  background: #5f6b7a;
+  background: var(--tint);
+  color: var(--accent);
 }
 
 button.ghost {
@@ -93,7 +101,16 @@ button.danger {
 
 button:disabled {
   opacity: 0.55;
-  cursor: wait;
+  cursor: not-allowed;
+}
+
+button:not(:disabled):hover {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, currentColor 35%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .link-button {
@@ -128,6 +145,7 @@ button:disabled {
 
 .status-row strong {
   text-align: right;
+  overflow-wrap: anywhere;
 }
 
 .hint,
@@ -152,6 +170,7 @@ button:disabled {
 
 .result p {
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .progress-wrap {
@@ -178,7 +197,7 @@ progress {
 
 .view-buttons {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -215,8 +234,157 @@ textarea {
   line-height: 1.45;
 }
 
-.selection-help {
-  margin-top: 0;
+summary {
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+summary::marker {
+  color: var(--accent);
+}
+
+details[open] > summary {
+  border-bottom: 1px solid var(--edge);
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+}
+
+#sitePanel[open] {
+  border-color: var(--accent);
+}
+
+#sitePanel {
+  scroll-margin-top: 8px;
+}
+
+fieldset {
+  min-inline-size: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+#siteScope {
+  display: block;
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--accent);
+}
+
+.rule-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  text-align: start;
+  word-break: keep-all;
+  background: var(--tint);
+  color: var(--accent);
+  font-size: 12px;
+  padding: 6px 9px;
+}
+
+.rule-summary::after {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: 0 2px 3px 0;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+
+.rule-summary:empty,
+#siteFeedback:empty,
+.site-badge:empty {
+  display: none;
+}
+
+.site-badge {
+  display: inline-block;
+  border-radius: 5px;
+  padding: 3px 6px;
+  margin-inline-start: 4px;
+  font-size: 11px;
+  background: var(--tint);
+  color: var(--accent);
+}
+
+.rule-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 3px;
+  gap: 3px;
+  background: color-mix(in srgb, CanvasText 7%, Canvas);
+  border-radius: 8px;
+}
+
+.rule-tabs button {
+  background: transparent;
+  color: CanvasText;
+  margin: 0;
+  padding: 8px 4px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.rule-tabs button[aria-pressed="true"] {
+  background: Canvas;
+  box-shadow: 0 1px 4px #0002;
+  color: var(--accent);
+}
+
+.rule-tabs button.draft::after {
+  content: " •";
+  color: var(--accent);
+}
+
+.glossary-files,
+.site-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  margin-top: 8px;
+}
+
+.glossary-files button {
+  font-size: 12px;
+  color: var(--accent);
+}
+
+.site-actions button {
+  width: auto;
+  flex: 1 1 85px;
+  margin: 0;
+  font-size: 13px;
+}
+
+#removeSite,
+#siteFeedback.error {
+  color: light-dark(#b42318, #ffada8);
+}
+
+#siteFeedback {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--accent);
+  margin: 10px 0 0;
+  overflow-wrap: anywhere;
+}
+
+#openaiSettings label:first-child {
+  margin-top: 8px;
+}
+
+@media (max-width: 300px) {
+  main { padding: 8px; }
+  h1 { font-size: 15px; }
+  .app-header { gap: 6px; }
 }
 
 
@@ -232,6 +400,22 @@ textarea {
   border-radius: 8px;
 }
 
+.cache-scope {
+  margin-bottom: 5px;
+  font-size: 11px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.current-cache {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+
+.current-cache .cache-scope {
+  color: var(--accent);
+}
+
 .cache-item-url {
   font-size: 11px;
   line-height: 1.4;
@@ -242,6 +426,7 @@ textarea {
   margin-top: 5px;
   font-size: 10px;
   opacity: 0.72;
+  overflow-wrap: anywhere;
 }
 
 .cache-item-actions {

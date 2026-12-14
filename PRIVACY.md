@@ -2,7 +2,7 @@
 
 ## OpenAI mode
 
-When OpenAI API is selected and the user starts a translation, the extension sends only the text selected for translation, together with translation instructions, to `https://api.openai.com`.
+When the user starts a translation in OpenAI mode, the extension sends text to be translated, target language and translation instructions to `https://api.openai.com`. It does not add the site address, page title or glossary list to these requests.
 
 Firefox's optional `websiteContent` data-collection permission is requested before OpenAI translation is used.
 
@@ -10,15 +10,24 @@ The OpenAI API key entered in the sidebar is not saved to `browser.storage.local
 
 ## Ollama mode
 
-When Ollama is selected, translation requests are sent to the local Ollama endpoint at `http://127.0.0.1:11434`.
+When Ollama is selected, translation requests including the applicable rules are sent to the local Ollama endpoint at `http://127.0.0.1:11434`.
 
 The extension does not send Ollama translation text to a server operated by the extension developer.
 
+## Glossaries and site rules
+
+Firefox `storage.local` stores saved glossaries by target language. Site overrides use the web origin (scheme, host and port) and target language. These records contain the terms, style, terminology preference and instructions you choose to save. You can delete each set in its editor. Switching sites or languages does not start a translation.
+
+An exact match for a complete text item is replaced on the device. For matching terms within an item, the extension substitutes numbered markers before sending the text to the chosen AI provider and inserts your translation locally. The site-specific translation takes precedence over a shared entry for the same source. This feature does not redact private information. Unmatched text and custom instructions are still sent to the selected provider.
+
+JSON export creates a local copy of the glossary being edited, including its target language. It excludes the site address, API key, translation history and other rules. Import reads the file locally and changes the draft until you save.
+
 ## Local cache
 
-Original text and translated text can be stored in Firefox `storage.local` so cached translations can be restored without another AI request.
+Page URLs, original text, translations and translation settings (including global custom instructions) can be stored in Firefox `storage.local` so cached translations can be restored without another AI request. The cache identifies glossaries and site instructions by a digest. Translated page content may contain glossary terms.
 
 Users can delete the current translation-profile cache, individual cached entries, or all translation caches from the sidebar.
+Deleting rules leaves previous caches in place. Clearing caches does not remove saved rules or exported files.
 
 ## Telemetry
 

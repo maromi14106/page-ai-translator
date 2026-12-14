@@ -595,6 +595,150 @@
       }
     }
   },
+  "siteHeading": {
+    "message": "詞彙表與網站規則"
+  },
+  "globalRules": {
+    "message": "通用翻譯規則"
+  },
+  "commonTab": {
+    "message": "所有網站"
+  },
+  "siteTab": {
+    "message": "此網站"
+  },
+  "siteGlossaryLabel": {
+    "message": "詞彙表"
+  },
+  "siteGlossaryExample": {
+    "message": "Fireball = 火球術"
+  },
+  "siteFormat": {
+    "message": "每行一組，格式為原文 = 譯文。區分大小寫。"
+  },
+  "siteInstructionsLabel": {
+    "message": "此網站的額外規則"
+  },
+  "inheritGlobal": {
+    "message": "使用通用設定"
+  },
+  "siteHelp": {
+    "message": "只套用至此網站與目標語言。相同原文優先使用此網站的譯法。"
+  },
+  "glossaryPrivacy": {
+    "message": "完全相符時在本機取代。文中詞彙會以預留位置代替，連同額外規則傳給 AI，翻譯後在本機還原成指定譯文。"
+  },
+  "glossarySkipped": {
+    "message": "有 $COUNT$ 處無法還原詞彙，已保留原文。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteSave": {
+    "message": "儲存"
+  },
+  "siteRevert": {
+    "message": "捨棄變更"
+  },
+  "siteRemove": {
+    "message": "刪除"
+  },
+  "siteSaved": {
+    "message": "已儲存，下次翻譯時生效。"
+  },
+  "siteDeleted": {
+    "message": "已刪除所選設定。"
+  },
+  "siteActive": {
+    "message": "網站規則已啟用"
+  },
+  "siteUnsaved": {
+    "message": "未儲存"
+  },
+  "siteDraftHint": {
+    "message": "儲存前仍會沿用先前設定翻譯。"
+  },
+  "glossaryCount": {
+    "message": "詞彙 $COUNT$ 筆",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteConfirmDelete": {
+    "message": "要刪除此區塊中為 $SCOPE$ 儲存的設定嗎？",
+    "placeholders": {
+      "scope": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteInvalidTerm": {
+    "message": "請在第 $LINE$ 行使用原文 = 譯文的格式。",
+    "placeholders": {
+      "line": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteDuplicateTerm": {
+    "message": "第 $LINE$ 行的原文重複。",
+    "placeholders": {
+      "line": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryTooLong": {
+    "message": "格式化後的詞彙表不得超過 $COUNT$ 個字元。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryImport": {
+    "message": "匯入 JSON"
+  },
+  "glossaryExport": {
+    "message": "匯出 JSON"
+  },
+  "glossaryReplace": {
+    "message": "要用匯入的詞彙表取代目前的清單嗎？請確認後再儲存。"
+  },
+  "glossaryLanguageMismatch": {
+    "message": "請切換至匯入詞彙表的目標語言。"
+  },
+  "glossaryInvalidFile": {
+    "message": "請選擇此擴充套件匯出的詞彙表 JSON 檔案。"
+  },
+  "buttonRetranslate": {
+    "message": "從原文重新翻譯整個頁面"
+  },
+  "confirmRetranslation": {
+    "message": "要使用所選引擎從原文重新翻譯整個頁面，並取代目前設定下的譯文嗎？"
+  },
+  "retranslationCost": {
+    "message": "使用 OpenAI API 可能會產生費用。"
+  },
+  "retranslationNotApplied": {
+    "message": "原文已變更或部分翻譯結果無法驗證，已保留先前的譯文。"
+  },
+  "cacheForSettings": {
+    "message": "此頁面 · 目前設定"
+  },
+  "cacheOtherSettings": {
+    "message": "此頁面 · 其他設定"
+  },
+  "cacheSiteRules": {
+    "message": "有網站規則"
+  },
+  "cacheExtraRules": {
+    "message": "有附加規則"
+  },
   "initializationError": {
     "message": "初始化錯誤：$ERROR$",
     "placeholders": {

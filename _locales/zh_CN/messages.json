@@ -595,6 +595,150 @@
       }
     }
   },
+  "siteHeading": {
+    "message": "术语表与网站规则"
+  },
+  "globalRules": {
+    "message": "通用翻译规则"
+  },
+  "commonTab": {
+    "message": "所有网站"
+  },
+  "siteTab": {
+    "message": "当前网站"
+  },
+  "siteGlossaryLabel": {
+    "message": "术语表"
+  },
+  "siteGlossaryExample": {
+    "message": "Fireball = 火球术"
+  },
+  "siteFormat": {
+    "message": "每行一组，格式为原文 = 译文。区分大小写。"
+  },
+  "siteInstructionsLabel": {
+    "message": "此网站的附加规则"
+  },
+  "inheritGlobal": {
+    "message": "使用通用设置"
+  },
+  "siteHelp": {
+    "message": "仅用于当前网站和目标语言。相同原文优先使用网站专属译法。"
+  },
+  "glossaryPrivacy": {
+    "message": "完全匹配时在本地替换。文中术语用占位符代替，随附加规则一起发送给 AI，翻译后在本地还原为指定译文。"
+  },
+  "glossarySkipped": {
+    "message": "有 $COUNT$ 处无法还原术语，已保留原文。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteSave": {
+    "message": "保存"
+  },
+  "siteRevert": {
+    "message": "放弃修改"
+  },
+  "siteRemove": {
+    "message": "删除"
+  },
+  "siteSaved": {
+    "message": "已保存，下次翻译时生效。"
+  },
+  "siteDeleted": {
+    "message": "已删除选中的设置。"
+  },
+  "siteActive": {
+    "message": "网站规则已启用"
+  },
+  "siteUnsaved": {
+    "message": "未保存"
+  },
+  "siteDraftHint": {
+    "message": "保存之前仍按之前的设置翻译。"
+  },
+  "glossaryCount": {
+    "message": "术语 $COUNT$ 条",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteConfirmDelete": {
+    "message": "要删除此栏中为 $SCOPE$ 保存的设置吗？",
+    "placeholders": {
+      "scope": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteInvalidTerm": {
+    "message": "请在第 $LINE$ 行使用原文 = 译文的格式。",
+    "placeholders": {
+      "line": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteDuplicateTerm": {
+    "message": "第 $LINE$ 行的原文重复。",
+    "placeholders": {
+      "line": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryTooLong": {
+    "message": "格式化后的术语表不能超过 $COUNT$ 个字符。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "glossaryImport": {
+    "message": "导入 JSON"
+  },
+  "glossaryExport": {
+    "message": "导出 JSON"
+  },
+  "glossaryReplace": {
+    "message": "用导入的术语表替换当前列表吗？请先检查再保存。"
+  },
+  "glossaryLanguageMismatch": {
+    "message": "请切换到所导入术语表的目标语言。"
+  },
+  "glossaryInvalidFile": {
+    "message": "请选择此扩展导出的术语表 JSON 文件。"
+  },
+  "buttonRetranslate": {
+    "message": "根据原文重新翻译整个页面"
+  },
+  "confirmRetranslation": {
+    "message": "要用所选引擎根据原文重新翻译整个页面，并替换当前设置下的译文吗？"
+  },
+  "retranslationCost": {
+    "message": "使用 OpenAI API 可能会产生费用。"
+  },
+  "retranslationNotApplied": {
+    "message": "原文有变化或部分翻译结果无法验证，已保留之前的译文。"
+  },
+  "cacheForSettings": {
+    "message": "此页面 · 当前设置"
+  },
+  "cacheOtherSettings": {
+    "message": "此页面 · 其他设置"
+  },
+  "cacheSiteRules": {
+    "message": "有网站规则"
+  },
+  "cacheExtraRules": {
+    "message": "有附加规则"
+  },
   "initializationError": {
     "message": "初始化错误：$ERROR$",
     "placeholders": {
