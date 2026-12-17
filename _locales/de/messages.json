@@ -657,6 +657,9 @@
   "siteUnsaved": {
     "message": "Ungespeichert"
   },
+  "temporaryCacheHint": {
+    "message": "In diesem Fenster werden Übersetzungen weder dauerhaft gespeichert noch aus dem Cache geladen. Website-Regeln sind schreibgeschützt."
+  },
   "siteDraftHint": {
     "message": "Bis zum Speichern gelten die bisherigen Einstellungen."
   },

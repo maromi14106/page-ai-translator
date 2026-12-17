@@ -15,6 +15,9 @@
   const CACHE_INDEX_KEY = "pageAITranslator.cacheIndex.v1";
   const DEFAULT_CACHE_PROFILE =
     '{"targetLanguage":"ja","translationStyle":"natural","terminologyPolicy":"balanced","customInstructions":""}';
+  // Firefox shares storage.local across windows. The content script's own
+  // context is authoritative; no message can opt a private document in.
+  const allowPersistentCache = browser.extension?.inIncognitoContext === false;
   const MAX_CACHED_PAGES = 30;
   const MAX_PAIRS_PER_PAGE = 2500;
 
@@ -553,6 +556,7 @@
   }
 
   async function prunePersistentCache() {
+    if (!allowPersistentCache) return;
     const stored = await browser.storage.local.get(CACHE_INDEX_KEY);
     const index = Array.isArray(stored[CACHE_INDEX_KEY])
       ? stored[CACHE_INDEX_KEY]
@@ -579,6 +583,7 @@
   }
 
   async function savePersistentCache(source = cacheByOriginal) {
+    if (!allowPersistentCache) return;
     const pairs = collectUniquePairs(source);
     const key = cacheStorageKey();
     const url = canonicalPageUrl();
@@ -628,6 +633,7 @@
   }
 
   async function loadPersistentCache() {
+    if (!allowPersistentCache) return;
     const key = cacheStorageKey();
     const stored = await browser.storage.local.get(key);
     if (key !== cacheStorageKey() || currentPageUrl !== canonicalPageUrl()) return;
@@ -672,6 +678,7 @@
   }
 
   async function deletePersistentCache() {
+    if (!allowPersistentCache) return;
     const key = cacheStorageKey();
 
     await browser.storage.local.remove(key);
@@ -1168,6 +1175,7 @@
 
       if (message?.type === "REFRESH_PERSISTENT_CACHE_STATUS") {
         persistentPairCount = 0;
+        if (!allowPersistentCache) return { ok: true, ...(await getState()) };
         const key = cacheStorageKey();
         const stored = await browser.storage.local.get(key);
         const entry = stored[key];

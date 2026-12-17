@@ -657,6 +657,9 @@
   "siteUnsaved": {
     "message": "未儲存"
   },
+  "temporaryCacheHint": {
+    "message": "此視窗不會將譯文儲存到永久快取，也不會從中讀取譯文。網站規則為唯讀。"
+  },
   "siteDraftHint": {
     "message": "儲存前仍會沿用先前設定翻譯。"
   },

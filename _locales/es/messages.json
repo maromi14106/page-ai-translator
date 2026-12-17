@@ -657,6 +657,9 @@
   "siteUnsaved": {
     "message": "Sin guardar"
   },
+  "temporaryCacheHint": {
+    "message": "Esta ventana no guarda ni carga traducciones de la caché persistente. Las reglas del sitio son de solo lectura."
+  },
   "siteDraftHint": {
     "message": "Hasta que guardes, se usarán los ajustes anteriores."
   },

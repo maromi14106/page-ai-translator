@@ -657,6 +657,9 @@
   "siteUnsaved": {
     "message": "未保存"
   },
+  "temporaryCacheHint": {
+    "message": "此窗口不会将译文保存到持久缓存，也不会从中读取译文。网站规则为只读。"
+  },
   "siteDraftHint": {
     "message": "保存之前仍按之前的设置翻译。"
   },

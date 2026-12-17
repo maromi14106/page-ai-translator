@@ -657,6 +657,9 @@
   "siteUnsaved": {
     "message": "저장 안 됨"
   },
+  "temporaryCacheHint": {
+    "message": "이 창에서는 번역을 영구 캐시에 저장하거나 캐시에서 불러오지 않습니다. 사이트별 규칙은 읽기 전용입니다."
+  },
   "siteDraftHint": {
     "message": "저장하기 전에는 이전 설정으로 번역합니다."
   },

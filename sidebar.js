@@ -43,6 +43,9 @@ function applyStaticI18n() {
 
 applyStaticI18n();
 
+document.getElementById("extensionVersion").textContent =
+  `v${browser.runtime.getManifest().version}`;
+
 const engine = document.getElementById("engine");
 const openaiSettings = document.getElementById("openaiSettings");
 const ollamaSettings = document.getElementById("ollamaSettings");
@@ -78,6 +81,8 @@ const clearAllCachesButton = document.getElementById("clearAllCachesButton");
 const cacheSummary = document.getElementById("cacheSummary");
 const cacheList = document.getElementById("cacheList");
 const cacheRows = new Map();
+const cachePanel = document.getElementById("cachePanel");
+let cacheAllowed = false;
 
 let isTranslating = false;
 let cancelRequested = false;
@@ -87,7 +92,11 @@ let activePage = null;
 let pageRevision = 0;
 let pageUnavailable = false;
 let settingsReady = false;
-const ruleEditor = createRulesEditor(updatePageState);
+const ruleEditor = createRulesEditor(updatePageState, async page => {
+  if (await checkedPage() !== page || !cacheAllowed || !page.canSaveSite) {
+    throw new Error(msg("errorPageDisconnected"));
+  }
+});
 
 function showMessage(message) {
   result.innerHTML = "";
@@ -201,9 +210,11 @@ function updatePageDisplay(state) {
     msg("statsNodesChars", [String(pendingNodeCount), pendingCharacterCount.toLocaleString(UI_LOCALE)]);
 
   const persistentPairCount =
-    state?.persistentPairCount ?? 0;
+    cacheAllowed ? state?.persistentPairCount ?? 0 : 0;
 
-  if (activePage) activePage.persistentCacheKey = state?.persistentCacheKey ?? null;
+  if (activePage) {
+    activePage.persistentCacheKey = cacheAllowed ? state?.persistentCacheKey ?? null : null;
+  }
   markCacheRows();
 
   cacheState.textContent =
@@ -255,9 +266,9 @@ function setTranslating(value) {
   retranslateButton.disabled = value || !activePage || retranslateButton.hidden;
   showOriginalButton.disabled = value;
   showTranslationButton.disabled = value;
-  clearCacheButton.disabled = value;
-  refreshCacheListButton.disabled = value;
-  clearAllCachesButton.disabled = value;
+  clearCacheButton.disabled = value || !cacheAllowed;
+  refreshCacheListButton.disabled = value || !cacheAllowed;
+  clearAllCachesButton.disabled = value || !cacheAllowed;
 
   cancelButton.classList.toggle("hidden", !value);
 
@@ -341,17 +352,47 @@ for (const input of [targetLanguage, translationStyle, terminologyPolicy, custom
   });
 }
 
-async function getActiveTab() {
-  const tabs = await browser.tabs.query({
-    active: true,
-    currentWindow: true
-  });
+// A sidebar belongs to one window. Never expose global cache data unless
+// both the extension page and its active tab are known to be non-private.
+function isRegularTab(tab) {
+  return browser.extension?.inIncognitoContext === false && tab?.incognito === false;
+}
 
-  if (!tabs.length || !tabs[0].id) {
-    throw new Error(msg("errorNoActiveTab"));
+function setCacheAccess(tab) {
+  cacheAllowed = isRegularTab(tab);
+  cachePanel.hidden = !cacheAllowed;
+  document.getElementById("temporaryCacheHint").hidden = cacheAllowed;
+  if (!cacheAllowed) {
+    cacheRows.clear();
+    cacheList.textContent = "";
+    cacheSummary.textContent = "";
+    cacheState.textContent = "";
+    clearCacheButton.disabled = true;
+    refreshCacheListButton.disabled = true;
+    clearAllCachesButton.disabled = true;
+    if (activePage) activePage.persistentCacheKey = null;
   }
+}
 
-  return tabs[0];
+async function getActiveTab() {
+  let active;
+  try {
+    const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+    if (!tab?.id) throw new Error(msg("errorNoActiveTab"));
+    active = tab;
+    return active;
+  } finally {
+    setCacheAccess(active);
+  }
+}
+
+async function checkCacheAccess() {
+  try {
+    await getActiveTab();
+    return cacheAllowed;
+  } catch {
+    return false;
+  }
 }
 
 function isMissingReceiverError(error) {
@@ -915,6 +956,7 @@ async function updatePageState() {
     if (revision !== pageRevision) return;
     const scope = SiteRules.scope(tab, defaults.targetLanguage);
     if (!scope) throw new Error(msg(tab.url ? "errorProtectedPage" : "errorHostPermission"));
+    scope.canSaveSite = isRegularTab(tab);
     const page = await SiteRules.read(scope, defaults);
     if (revision !== pageRevision) return;
     const response = await sendToTab(page, "GET_TRANSLATION_STATE");
@@ -965,6 +1007,7 @@ function formatCacheDate(timestamp) {
 }
 
 async function readCacheIndex() {
+  if (!cacheAllowed) return [];
   const stored = await browser.storage.local.get(CACHE_INDEX_KEY);
   const index = Array.isArray(stored[CACHE_INDEX_KEY])
     ? stored[CACHE_INDEX_KEY]
@@ -996,7 +1039,9 @@ async function refreshCacheList() {
   try {
     refreshCacheListButton.disabled = true;
 
+    if (!await checkCacheAccess()) return;
     const index = await readCacheIndex();
+    if (!cacheAllowed) return;
 
     cacheRows.clear();
     cacheList.innerHTML = "";
@@ -1040,12 +1085,14 @@ async function refreshCacheList() {
       removeButton.textContent = msg("buttonDeleteThisCache");
 
       removeButton.addEventListener("click", async () => {
+        if (!await checkCacheAccess()) return;
         removeButton.disabled = true;
 
         try {
           await browser.storage.local.remove(item.key);
 
           const latest = await readCacheIndex();
+          if (!cacheAllowed) return;
           await browser.storage.local.set({
             [CACHE_INDEX_KEY]: latest.filter(
               (entry) => entry.key !== item.key
@@ -1072,12 +1119,14 @@ async function refreshCacheList() {
     cacheSummary.textContent =
       msg("cacheListError", error?.message || String(error));
   } finally {
-    refreshCacheListButton.disabled = isTranslating;
+    refreshCacheListButton.disabled = isTranslating || !cacheAllowed;
   }
 }
 
 async function clearAllTranslationCaches() {
+  if (!await checkCacheAccess()) return;
   const stored = await browser.storage.local.get(null);
+  if (!cacheAllowed) return;
   const keys = Object.keys(stored).filter(
     (key) =>
       key === CACHE_INDEX_KEY ||
@@ -1101,6 +1150,7 @@ refreshCacheListButton.addEventListener("click", () => {
 });
 
 clearAllCachesButton.addEventListener("click", async () => {
+  if (!await checkCacheAccess()) return;
   if (
     !confirm(
       msg("confirmClearAllCaches")
@@ -1498,11 +1548,13 @@ showTranslationButton.addEventListener("click", async () => {
 });
 
 clearCacheButton.addEventListener("click", async () => {
+  if (!await checkCacheAccess()) return;
   try {
     clearCacheButton.disabled = true;
     showMessage(msg("messageDeletingCurrentCache"));
 
     const page = await checkedPage();
+    if (!cacheAllowed) return;
     const response = await sendToTab(
       page,
       "DELETE_PERSISTENT_CACHE"

@@ -1,4 +1,4 @@
-function createRulesEditor(refresh) {
+function createRulesEditor(refresh, checkSiteAccess) {
   const el = id => document.getElementById(id);
   const glossary = el("siteGlossary");
   const style = el("siteStyle");
@@ -20,6 +20,10 @@ function createRulesEditor(refresh) {
 
   function key() {
     return local ? page?.siteKey : page?.commonKey;
+  }
+
+  function readOnlySite() {
+    return local && page?.canSaveSite !== true;
   }
 
   function saved() {
@@ -64,9 +68,13 @@ function createRulesEditor(refresh) {
     if (anyDraft) status.push(msg("siteUnsaved"));
     summary.textContent = status.join(" · ");
     el("siteBadge").textContent = anyDraft ? msg("siteUnsaved") : count;
-    el("saveSite").disabled = !dirty;
-    el("revertSite").hidden = !dirty;
-    el("removeSite").hidden = dirty || !Object.keys(saved()).length;
+    const readOnly = readOnlySite();
+    for (const control of [glossary, style, policy, instructions, el("importTerms")]) {
+      control.disabled = readOnly;
+    }
+    el("saveSite").disabled = readOnly || !dirty;
+    el("revertSite").hidden = readOnly || !dirty;
+    el("removeSite").hidden = readOnly || dirty || !Object.keys(saved()).length;
     el("exportTerms").disabled = !glossary.value.trim();
     el("commonTab").classList.toggle("draft", drafts.has(page.commonKey));
     el("siteTab").classList.toggle("draft", drafts.has(page.siteKey));
@@ -89,7 +97,7 @@ function createRulesEditor(refresh) {
   }
 
   function edit() {
-    if (!page) return;
+    if (!page || readOnlySite()) return;
     const draft = {
       text: glossary.value, style: style.value,
       policy: policy.value, instructions: instructions.value
@@ -113,14 +121,22 @@ function createRulesEditor(refresh) {
   }
 
   async function commit(remove) {
-    if (!page || saving || locked) return;
+    if (!page || saving || locked || readOnlySite()) return;
     const scopeKey = key();
+    const context = page;
+    const verify = async () => {
+      await checkSiteAccess(context);
+      if (context !== page || locked || scopeKey !== key()) {
+        throw new Error(msg("errorPageDisconnected"));
+      }
+    };
     try {
       const data = remove ? {} : collect();
       const empty = !Object.keys(data).length;
       if (empty && !confirm(msg("siteConfirmDelete", el("siteScope").textContent))) return;
       saving = true;
       updateControls();
+      if (local) await verify();
       if (empty) await browser.storage.local.remove(scopeKey);
       else await browser.storage.local.set({ [scopeKey]: data });
       drafts.delete(scopeKey);
@@ -174,11 +190,11 @@ function createRulesEditor(refresh) {
   importFile.addEventListener("change", async () => {
     const file = importFile.files[0];
     const scopeKey = importKey;
-    if (!file || !page || key() !== scopeKey) return;
+    if (!file || !page || readOnlySite() || key() !== scopeKey) return;
     try {
       if (file.size > 256 * 1024) throw new Error(msg("glossaryInvalidFile"));
       const text = await file.text();
-      if (!page || key() !== scopeKey || saving || locked) return;
+      if (!page || readOnlySite() || key() !== scopeKey || saving || locked) return;
       const value = SiteRules.importText(text, page.language);
       if (glossary.value.trim() && !confirm(msg("glossaryReplace"))) return;
       glossary.value = value;

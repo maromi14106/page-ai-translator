@@ -11,7 +11,7 @@
     <header class="app-header">
       <img src="icons/icon-32.png" width="28" height="28" alt="">
       <h1>Page AI Translator</h1>
-      <p class="version">v1.2.0</p>
+      <p class="version" id="extensionVersion"></p>
     </header>
 
     <section class="card">
@@ -192,7 +192,8 @@
       <p class="hint" data-i18n="hintRulesApply">この設定は全文翻訳と選択範囲翻訳の両方に適用されます。</p>
     </details>
 
-    <details class="card">
+    <p id="temporaryCacheHint" class="hint" hidden data-i18n="temporaryCacheHint"></p>
+    <details class="card" id="cachePanel" hidden>
       <summary data-i18n="headingCacheManagement">キャッシュ管理</summary>
       <div class="status-row">
         <span data-i18n="cacheForSettings">このページ・現在の設定</span>

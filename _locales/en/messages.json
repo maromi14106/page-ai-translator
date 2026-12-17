@@ -657,6 +657,9 @@
   "siteUnsaved": {
     "message": "Unsaved"
   },
+  "temporaryCacheHint": {
+    "message": "This window does not save or load translations from the persistent cache. Site rules are read-only."
+  },
   "siteDraftHint": {
     "message": "Translations use your previous settings until you save."
   },

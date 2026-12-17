@@ -1,3 +1,9 @@
+# Page AI Translator v1.2.3
+
+- Private windows keep translations in the current document only. The extension does not read, update or display saved translation caches there. Site-specific rules still apply but cannot be changed there. Shared settings and provider requests are unchanged.
+- Earlier versions could store private translations alongside normal entries. The update does not erase these entries. Use cache management in a regular window to delete entries individually or clear all translation caches. See [PRIVACY.md](PRIVACY.md).
+- The sidebar now displays the installed version from the extension manifest. No new permissions were added.
+
 # Page AI Translator v1.2.1
 
 Firefox lists this release as 1.2.1 in the Add-ons Manager (about:addons). The sidebar still displays v1.2.0.

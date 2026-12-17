@@ -657,6 +657,9 @@
   "siteUnsaved": {
     "message": "Non enregistré"
   },
+  "temporaryCacheHint": {
+    "message": "Dans cette fenêtre, les traductions ne sont ni enregistrées dans le cache persistant ni chargées depuis celui-ci. Les règles du site sont en lecture seule."
+  },
   "siteDraftHint": {
     "message": "Les réglages précédents restent actifs jusqu’à l’enregistrement."
   },

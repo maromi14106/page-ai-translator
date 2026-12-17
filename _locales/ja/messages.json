@@ -657,6 +657,9 @@
   "siteUnsaved": {
     "message": "未保存"
   },
+  "temporaryCacheHint": {
+    "message": "このウィンドウでは翻訳キャッシュを端末に保存せず、保存済みの訳も読み込みません。サイト別ルールは読み取り専用です。"
+  },
   "siteDraftHint": {
     "message": "保存するまでは変更前の設定で翻訳します。"
   },

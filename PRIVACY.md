@@ -29,6 +29,14 @@ Page URLs, original text, translations and translation settings (including globa
 Users can delete the current translation-profile cache, individual cached entries, or all translation caches from the sidebar.
 Deleting rules leaves previous caches in place. Clearing caches does not remove saved rules or exported files.
 
+## Private browsing
+
+If you allow the extension in private windows, it keeps translations in the current document only. It does not read, write, list or delete persistent translation caches there. You can switch between the original and the translation until you reload or close the page. The same restrictions apply when Firefox cannot establish a normal browsing context.
+
+Saved glossaries and rules still apply. Site-specific rules are read-only because saving one would store the current origin. Changes you explicitly make to shared glossaries and global settings still persist. Translation requests still go to the selected provider as described above.
+
+Earlier versions could save translations from private windows, including the page URL and query, original text and translation. An update does not delete existing entries because they cannot reliably be distinguished from regular entries. To remove them, use cache management in a regular window. You can delete individual entries or clear all translation caches, including regular ones.
+
 ## Telemetry
 
 The extension does not implement analytics, advertising, crash-report upload, or developer-operated telemetry.
