@@ -29,7 +29,7 @@ Page URLs, original text, translations and translation settings (including globa
 Users can delete the current translation-profile cache, individual cached entries, or all translation caches from the sidebar.
 Deleting rules leaves previous caches in place. Clearing caches does not remove saved rules or exported files.
 
-## Manual corrections (v1.3.0a4 preview)
+## Manual corrections and explicit site glossary registration
 
 When you apply a correction, the extension can store the edited text in Firefox `storage.local` in a companion record separate from machine translation pairs. An on-device SHA-256 fingerprint covers the full page URL (including any fragment), translation profile, original text and page structure. The companion stores the fingerprint, text position and correction, not the raw fingerprint inputs. The machine cache described above remains separate. A fingerprint is not encryption: avoid entering secrets. Edits are displayed as ordinary page text that the site itself can read.
 

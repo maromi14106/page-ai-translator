@@ -1,31 +1,9 @@
-# Page AI Translator v1.3.0a5 (private packaging preview)
+# Page AI Translator v1.3.0
 
-- The test archive now includes the license and security reporting instructions referenced in the README. The reporting instructions ask for the version used to reproduce the issue rather than naming an obsolete supported version.
-- Aside from the displayed version, extension code, permissions, and translation behavior are unchanged from a4. This is not a production release.
-
-# Page AI Translator v1.3.0a4 (private development preview)
-
-- Combines the site glossary and occurrence-specific corrections tested in a3 with the private-window protections released in v1.2.3. This is not a production release.
-- Regular windows: correcting a translation does not register a term. Only an explicit selection can add a term to the current origin and target language. The private-window restrictions do not change existing regular caches or shared rules.
-- Private windows: existing site rules can be used but not edited; the registration shortcut is unavailable. Translations and corrections stay in the current document only. No automatic deletion of existing entries. No new permissions or providers.
-
-# Page AI Translator v1.3.0a3 (development preview)
-
-- Choose a term from the original and its translation from a correction. Add just this pair to the current site's glossary for the current target language. A correction alone never changes the glossary.
-- Registration uses local storage only. It does not start a translation. The site rule takes priority over shared terms from the next translation. To undo, remove the new line in the site glossary and save.
-- Protect existing terms, unsaved site rules and changes from other windows. The new shortcut is disabled in private windows. The original a3 preview predates the cache fix included in a4.
-- No new permissions or network destinations.
-
-# Page AI Translator v1.3.0a2 (development preview)
-
-- Restore a saved correction when you show translations again on the same page under the same settings. Changed layouts and ambiguous duplicates are not matched by source text alone.
-- Keep user edits separate from machine translations. Undo restores the latest machine translation. Deleting the corresponding cache removes saved edits.
-- No new permissions, automatic glossary changes or network destinations.
-
-# Page AI Translator v1.3.0a1 (development preview)
-
-- Edit one translated text segment on the current page and undo it without another translation request. Edits are not yet saved across reloads or promoted to the glossary.
-- The sidebar now shows the installed version from the extension manifest. Translation behavior, permissions and locally saved data are unchanged.
+- 訳文を選んで、その箇所だけを手直しできるようになりました。「AIの訳に戻す」で個別に取り消せます。通常ウィンドウでは、再読み込み後に「翻訳文を表示」を押すと、元の箇所を特定できる修正だけを復元します。
+- 手直ししただけでは用語集は変わりません。「このサイトの用語集に登録」で原語・訳語を指定して登録すると、同じサイト・同じ翻訳先の言語で、次の翻訳から適用されます。手直し・復元・取り消し・登録はAIに送信しません。
+- v1.2.3のプライベートウィンドウ保護を継続します。プライベートでは手直しも再読み込み後に残りません。既存のサイトルールは適用されますが、サイト別の保存・用語登録はできません。過去の翻訳キャッシュは自動削除しません。
+- 追加の権限や新しい翻訳先サービスはありません。配布ファイルにライセンスとセキュリティ問題の報告手順を含めました。
 
 # Page AI Translator v1.2.3
 
