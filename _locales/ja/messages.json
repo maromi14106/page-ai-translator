@@ -749,5 +749,74 @@
         "content": "$1"
       }
     }
+  },
+  "manualEditOpen": {
+    "message": "訳文を修正"
+  },
+  "manualEditHint": {
+    "message": "修正は端末内に保存し、同じページ・設定で場所を特定できた場合だけ復元します。"
+  },
+  "manualEditSave": {
+    "message": "修正を反映"
+  },
+  "manualEditUndo": {
+    "message": "AIの訳に戻す"
+  },
+  "manualEditCancel": {
+    "message": "閉じる"
+  },
+  "manualEditSelect": {
+    "message": "ページ上の訳文を1か所だけ選択してください。"
+  },
+  "manualEditStale": {
+    "message": "訳文が変わりました。選択し直してください。"
+  },
+  "manualEditApplied": {
+    "message": "選択した箇所の訳文を修正しました。"
+  },
+  "manualEditReverted": {
+    "message": "選択した箇所をAIの訳に戻しました。"
+  },
+  "manualEditTemporary": {
+    "message": "この修正は現在の表示だけに反映しました。再読み込み後は残りません。"
+  },
+  "manualEditWriteFailed": {
+    "message": "修正を保存できませんでした。保存容量や、このページの修正件数（上限100件）をご確認ください。"
+  },
+  "manualEditCacheWarning": {
+    "message": "キャッシュを削除すると、そのページ・設定の保存済み修正も消えます。"
+  },
+  "termTitle": {
+    "message": "このサイトの用語集に登録"
+  },
+  "termHint": {
+    "message": "原文と修正後の訳文から、登録する語だけをそれぞれ選択するか、下の欄に入力してください。"
+  },
+  "termOriginal": {
+    "message": "原文"
+  },
+  "termSource": {
+    "message": "原語"
+  },
+  "termCorrected": {
+    "message": "修正後の訳文"
+  },
+  "termTarget": {
+    "message": "訳語"
+  },
+  "termEffect": {
+    "message": "端末内に保存し、次の翻訳から共通の訳語より優先します。翻訳条件が変わるとページは原文に戻ります。"
+  },
+  "termSave": {
+    "message": "このサイトに登録"
+  },
+  "termSaved": {
+    "message": "このサイトの用語集に登録しました。取り消すには追加した行を削除して保存してください。"
+  },
+  "termInvalid": {
+    "message": "原文と訳文から異なる語を1行ずつ、各100文字以内で指定してください。原語には「=」「→」などの区切り記号は使えません。"
+  },
+  "termConflict": {
+    "message": "このサイトの設定が編集中か変更されています。下書きを保存または破棄し、最新の設定を確認してからやり直してください。"
   }
 }

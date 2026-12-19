@@ -266,6 +266,19 @@ fieldset {
   border: 0;
 }
 
+#termPanel {
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+}
+
+#termPanel textarea {
+  min-height: 54px;
+  background: var(--tint);
+}
+
+#termScope,
 #siteScope {
   display: block;
   margin-top: 10px;
@@ -300,6 +313,7 @@ fieldset {
 }
 
 .rule-summary:empty,
+#termFeedback:empty,
 #siteFeedback:empty,
 .site-badge:empty {
   display: none;
@@ -365,10 +379,12 @@ fieldset {
 }
 
 #removeSite,
+#termPanel #termFeedback,
 #siteFeedback.error {
   color: light-dark(#b42318, #ffada8);
 }
 
+#termFeedback,
 #siteFeedback {
   font-size: 12px;
   line-height: 1.6;

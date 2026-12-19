@@ -94,6 +94,31 @@
         選択範囲を翻訳
       </button>
       <p class="hint selection-help" data-i18n="hintSelectionTranslation">Webページ上で文章を選択してから押してください。選択した部分だけをページ内で翻訳します。</p>
+      <button id="manualEditButton" class="secondary" type="button" disabled data-i18n="manualEditOpen" aria-controls="manualEditPanel">訳文を修正</button>
+      <div id="manualEditPanel" hidden>
+        <p class="hint" data-i18n="manualEditHint">修正は端末内に保存し、同じページ・設定で場所を特定できた場合だけ復元します。</p>
+        <label for="manualEditText" data-i18n="manualEditOpen">訳文を修正</label>
+        <textarea id="manualEditText" rows="4" maxlength="5000"></textarea>
+        <button id="manualEditSave" type="button" data-i18n="manualEditSave">修正を反映</button>
+        <button id="manualEditUndo" class="secondary" type="button" data-i18n="manualEditUndo" hidden>AIの訳に戻す</button>
+        <button id="manualEditCancel" class="ghost" type="button" data-i18n="manualEditCancel">閉じる</button>
+      </div>
+      <details id="termPanel" hidden>
+        <summary data-i18n="termTitle">このサイトの用語集に登録</summary>
+        <strong id="termScope"></strong>
+        <p class="hint" data-i18n="termHint">原文と修正後の訳文から、登録する語だけをそれぞれ選択してください。</p>
+        <label for="termOriginal" data-i18n="termOriginal">原文</label>
+        <textarea id="termOriginal" rows="2" readonly dir="auto"></textarea>
+        <label for="termSource" data-i18n="termSource">原語</label>
+        <input id="termSource" type="text" dir="auto" autocomplete="off" spellcheck="false">
+        <label for="termCorrected" data-i18n="termCorrected">修正後の訳文</label>
+        <textarea id="termCorrected" rows="2" readonly dir="auto"></textarea>
+        <label for="termTarget" data-i18n="termTarget">訳語</label>
+        <input id="termTarget" type="text" dir="auto" autocomplete="off" spellcheck="false">
+        <p class="hint" data-i18n="termEffect">登録は端末内のみ。次の翻訳から共通用語より優先します。</p>
+        <button id="termSave" type="button" disabled data-i18n="termSave">このサイトに登録</button>
+        <p id="termFeedback" role="status"></p>
+      </details>
       <div id="selectionStatus" class="status-row hidden">
         <span data-i18n="labelSelection">選択範囲</span>
         <strong id="selectionStats" data-i18n="statusUnchecked">未確認</strong>
@@ -200,6 +225,7 @@
         <strong id="cacheState" data-i18n="statusChecking">確認中…</strong>
       </div>
 
+      <p class="hint" data-i18n="manualEditCacheWarning">キャッシュを削除すると、そのページ・設定の保存済み修正も消えます。</p>
       <button id="clearCacheButton" class="ghost compact-button" type="button" data-i18n="buttonClearCurrentCache">
         現在設定の保存キャッシュを削除
       </button>

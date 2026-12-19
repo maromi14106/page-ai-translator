@@ -24,6 +24,13 @@
   const nodeToId = new Map();
   const idToNode = new Map();
   const translationById = new Map();
+  // Keep live edits bound to physical nodes, never normalized source text.
+  // Never insert them into the shared machine cache by source string.
+  let manualEdits = new WeakMap();
+  let manualDraft = null;
+  let termCandidate = null;
+  let manualUrl = "";
+  let nextManualToken = 0;
   const cacheByOriginal = new Map();
   const extensionMutationCounts = new WeakMap();
 
@@ -81,6 +88,9 @@
   }
 
   function resetProfileMemory() {
+    manualEdits = new WeakMap();
+    manualDraft = null;
+    termCandidate = null;
     translationById.clear();
     cacheByOriginal.clear();
     persistentPairCount = 0;
@@ -103,7 +113,7 @@
       }
 
       const current = normalizeText(node.nodeValue);
-      const translated = normalizeText(pair.translation);
+      const translated = normalizeText(displayedTranslation(node, pair));
 
       // 現在画面に旧プロファイルの訳文が表示されている場合だけ、
       // 翻訳設定を切り替える前に保持済み原文へ戻す。
@@ -126,7 +136,8 @@
         : DEFAULT_CACHE_PROFILE;
 
     const nextUrl = canonicalPageUrl();
-    if (nextProfile === currentCacheProfile && nextUrl === currentPageUrl) {
+    if (nextProfile === currentCacheProfile && nextUrl === currentPageUrl &&
+        manualUrl === location.href) {
       if (meta) {
         currentCacheProfileMeta = meta;
       }
@@ -137,9 +148,10 @@
     if (currentCacheProfile) {
       restoreOriginalBeforeProfileSwitch();
       selectionRecords.clear();
-      if (nextUrl !== currentPageUrl) lastSelectionSnapshot = [];
+      if (manualUrl !== location.href) lastSelectionSnapshot = [];
     }
 
+    manualUrl = location.href;
     currentPageUrl = nextUrl;
     currentCacheProfile = nextProfile;
     currentCacheProfileMeta = meta;
@@ -252,14 +264,188 @@
     }
 
     // A page can contain both a glossary source and its target as real text.
-    // Only an already tracked node may be identified by its translated value.
+    // A normalized cache hit must not replace this occurrence's exact original.
     const pair = cacheByOriginal.get(key) ?? null;
 
-    if (pair) {
-      translationById.set(id, pair);
+    if (!pair) return null;
+    const local = { ...pair, original: node.nodeValue };
+    translationById.set(id, local);
+    return local;
+  }
+
+  function displayedTranslation(node, pair) {
+    const edit = manualEdits.get(node);
+    return edit && edit.original === pair.original ? edit.text : pair.translation;
+  }
+
+  // No page fragments, headings or DOM paths are stored verbatim. A changed
+  // fingerprint means "don't restore", never "try the next identical string".
+  function occurrenceSnapshot() {
+    if (!document.body || browser.extension?.inIncognitoContext !== false ||
+        !globalThis.crypto?.subtle || manualUrl !== location.href) return null;
+
+    const nodes = [];
+    const rows = [];
+    const anchors = [];
+    const counts = new Map();
+    const positions = new WeakMap();
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let heading = "";
+    let size = 0;
+    let node;
+    while ((node = walker.nextNode())) {
+      const parent = node.parentElement;
+      if (!parent || parent.closest(
+        "script, style, noscript, code, pre, textarea, input, select, option, svg, canvas, [contenteditable]"
+      )) continue;
+      const source = translationById.get(nodeToId.get(node))?.original ?? node.nodeValue;
+      if (!source?.trim()) continue;
+      if (nodes.length >= 4000 || (size += source.length) > 250000) return null;
+      const path = [];
+      const ids = [];
+      for (let child = node; child !== document.body; child = child.parentNode) {
+        const container = child.parentNode;
+        if (!container || path.length >= 48) return null;
+        if (!positions.has(child)) {
+          let i = 0;
+          for (const sibling of container.childNodes) positions.set(sibling, i++);
+        }
+        const id = child.id || "";
+        const href = child.nodeName === "A" ? child.getAttribute?.("href") : null;
+        if ((size += id.length + (href?.length ?? 0)) > 250000) return null;
+        if (id) ids.push(id);
+        path.push([child.nodeName, id, positions.get(child), href]);
+      }
+      if (parent.closest("h1,h2,h3,h4,h5,h6")) heading = source;
+      // A mere ordinal cannot disambiguate repeated paragraphs. Require a
+      // distinguishing ID chain or heading, in addition to the layout check.
+      const anchor = JSON.stringify([normalizeText(source), ids, heading]);
+      counts.set(anchor, (counts.get(anchor) ?? 0) + 1);
+      nodes.push(node);
+      anchors.push(anchor);
+      rows.push([path, source]);
+    }
+    return {
+      nodes, unique: anchors.map(key => counts.get(key) === 1),
+      identity: JSON.stringify([manualUrl, currentCacheProfile, document.body.id, rows])
+    };
+  }
+
+  async function occurrenceDigest(snapshot) {
+    const bytes = new TextEncoder().encode(snapshot.identity);
+    const digest = await crypto.subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, "0")).join("");
+  }
+
+  async function restoreManualEdits() {
+    if (!persistentPairCount || browser.extension?.inIncognitoContext !== false) return;
+    const key = cacheStorageKey() + ".manual.v1";
+    const edits = (await browser.storage.local.get(key))[key];
+    if (!edits || typeof edits !== "object" || manualUrl !== location.href) return;
+    const snapshot = occurrenceSnapshot();
+    if (!snapshot) return;
+    const digest = await occurrenceDigest(snapshot);
+    // Page scripts can replace or reorder nodes while crypto is pending.
+    const now = occurrenceSnapshot();
+    if (!now || now.identity !== snapshot.identity) return;
+    for (const [index, node] of snapshot.nodes.entries()) {
+      if (!snapshot.unique[index] || now.nodes[index] !== node || manualEdits.has(node)) continue;
+      const pair = translationById.get(nodeToId.get(node));
+      if (!pair || pair.partial) continue;
+      const slot = digest + ":" + index;
+      const text = edits[slot];
+      if (typeof text === "string" && text.trim() && text.length <= 5000) {
+        manualEdits.set(node, { original: pair.original, text, slot });
+      }
+    }
+  }
+
+  // A suggestion is only a short-lived reference to the correction. No glossary
+  // write here, and no reuse after navigation, an external edit or a profile switch.
+  function offerTerm(node, pair) {
+    termCandidate = null;
+    const edit = manualEdits.get(node);
+    if (!edit || edit.original !== pair.original ||
+        browser.extension?.inIncognitoContext !== false) return null;
+    const token = crypto.getRandomValues(new Uint32Array(4)).join("-");
+    termCandidate = { token, node, pair, edit, shown: node.nodeValue };
+    return { token, original: edit.original.trim(), corrected: edit.text };
+  }
+
+  async function validateTerm(message) {
+    const candidate = termCandidate;
+    if (!candidate || candidate.token !== message.token ||
+        browser.extension?.inIncognitoContext !== false) return false;
+    const { node, pair, edit, shown } = candidate;
+    if (edit.slot) {
+      const key = cacheStorageKey() + ".manual.v1";
+      if ((await browser.storage.local.get(key))[key]?.[edit.slot] !== edit.text) return false;
+    }
+    return candidate === termCandidate && manualUrl === location.href &&
+      currentCacheProfile === message.cacheProfile && preferredView === "translated" &&
+      node.isConnected && node.nodeValue === shown && manualEdits.get(node) === edit &&
+      translationById.get(nodeToId.get(node)) === pair;
+  }
+
+  function openManualDraft() {
+    termCandidate = null;
+    manualDraft = null;
+    captureCurrentSelectionSnapshot();
+    const selection = validatedSelectionSnapshot(lastSelectionSnapshot);
+    if (selection.length !== 1 || selection.length !== lastSelectionSnapshot.length) return null;
+    const id = selection[0].nodeId;
+    const node = idToNode.get(id);
+    const pair = translationById.get(id);
+    if (!node?.isConnected || !pair || pair.partial || preferredView !== "translated" ||
+        node.nodeValue === pair.selectionPreview ||
+        node.nodeValue?.trim() !== displayedTranslation(node, pair).trim()) return null;
+    const token = ++nextManualToken;
+    manualDraft = { token, id, node, original: pair.original, shown: node.nodeValue, pair,
+      snapshot: occurrenceSnapshot() };
+    return { token, text: displayedTranslation(node, pair).trim(),
+      canUndo: manualEdits.has(node), term: offerTerm(node, pair) };
+  }
+
+  async function applyManualDraft(token, value, undo) {
+    const draft = manualDraft;
+    if (!draft || draft.token !== token || (!undo &&
+        (typeof value !== "string" || !value.trim() || value.length > 5000))) return null;
+    const { node, original, pair, snapshot } = draft;
+    const isCurrent = () => manualDraft === draft && preferredView === "translated" &&
+      manualUrl === location.href && node.isConnected && node.nodeValue === draft.shown &&
+      translationById.get(draft.id) === pair;
+    if (!isCurrent()) return null;
+
+    const previous = manualEdits.get(node);
+    const text = undo || value.trim() === pair.translation.trim() ? null : value.trim();
+    const index = snapshot?.nodes.indexOf(node) ?? -1;
+    let slot = text === null ? previous?.slot : undefined;
+    if (snapshot && snapshot.unique[index] && text !== null && persistentPairCount &&
+        cacheByOriginal.size <= MAX_PAIRS_PER_PAGE) {
+      slot = (await occurrenceDigest(snapshot)) + ":" + index;
+    }
+    // Never migrate a saved edit to another layout implicitly. Undo still
+    // targets its original saved slot even after the rest of the page changes.
+    if (previous?.slot && previous.slot !== slot && persistentPairCount) return null;
+    if (!isCurrent() || (snapshot && occurrenceSnapshot()?.identity !== snapshot.identity)) return null;
+    if (slot) {
+      const saved = await browser.runtime.sendMessage({
+        type: "STORE_MANUAL_CORRECTION", key: cacheStorageKey(),
+        url: currentPageUrl, profile: currentCacheProfile,
+        slot, text, expected: previous?.slot ? previous.text : null
+      });
+      if (saved?.status === "conflict") return null;
+      if (saved?.status === "temporary") slot = undefined;
+      else if (saved?.status !== "saved") throw new Error(browser.i18n.getMessage("manualEditWriteFailed"));
+      if (!isCurrent()) return null;
     }
 
-    return pair;
+    if (text === null) manualEdits.delete(node);
+    else manualEdits.set(node, { original, text, slot });
+    setNodeText(node, displayedTranslation(node, pair));
+    manualDraft = null;
+    lastSelectionSnapshot = [];
+    return { temporary: text !== null && !slot, term: offerTerm(node, pair) };
   }
 
   function setNodeText(node, text) {
@@ -322,7 +508,8 @@
     const snapshot = [];
 
     for (const node of nodes) {
-      if (!node?.isConnected || !isTranslatableTextNode(node)) {
+      const tracked = translationById.get(nodeToId.get(node));
+      if (!node?.isConnected || !isTranslatableTextNode(node, tracked?.original)) {
         continue;
       }
 
@@ -372,7 +559,7 @@
 
       if (
         text.length < 1 ||
-        !/[\p{L}\p{M}]/u.test(text)
+        (!tracked && !/[\p{L}\p{M}]/u.test(text))
       ) {
         continue;
       }
@@ -462,8 +649,7 @@
 
     for (const record of snapshot) {
       const pair = translationById.get(record.nodeId);
-      if (pair && normalizeText(idToNode.get(record.nodeId)?.nodeValue) !==
-          normalizeText(pair.original)) continue;
+      if (pair && idToNode.get(record.nodeId)?.nodeValue !== pair.original) continue;
       const selectionId =
         `selection:${record.nodeId}:${record.start}:${record.end}`;
 
@@ -573,7 +759,7 @@
 
     if (remove.length) {
       await browser.storage.local.remove(
-        remove.map((item) => item?.key).filter(Boolean)
+        remove.map((item) => item?.key).filter(Boolean).flatMap(key => [key, key + ".manual.v1"])
       );
     }
 
@@ -681,7 +867,7 @@
     if (!allowPersistentCache) return;
     const key = cacheStorageKey();
 
-    await browser.storage.local.remove(key);
+    await browser.storage.local.remove([key, key + ".manual.v1"]);
 
     const stored = await browser.storage.local.get(CACHE_INDEX_KEY);
     const index = Array.isArray(stored[CACHE_INDEX_KEY])
@@ -725,8 +911,8 @@
     let changedCount = 0;
     for (const { id, node, before, original, translation } of changes) {
       if (!node.isConnected || node.nodeValue !== before) continue;
-      rememberPair(id, original, translation);
-      if (preferredView === "translated") setNodeText(node, translation);
+      const pair = rememberPair(id, original, translation);
+      if (preferredView === "translated") setNodeText(node, displayedTranslation(node, pair));
       changedCount += 1;
     }
     return changedCount;
@@ -761,7 +947,7 @@
         changedCount += 1;
       }
 
-      if (preferredView === "translated") setNodeText(node, pair.translation);
+      if (preferredView === "translated") setNodeText(node, displayedTranslation(node, pair));
     }
 
     await savePersistentCache();
@@ -897,10 +1083,14 @@
   async function showTranslatedText() {
     await profileLoadPromise;
 
+    const scope = manualEdits;
+    collectItems({ untranslatedOnly: false });
+    await restoreManualEdits();
+    if (scope !== manualEdits || manualUrl !== location.href) {
+      throw new Error(browser.i18n.getMessage("errorPageDisconnected"));
+    }
     preferredView = "translated";
     let changedCount = 0;
-
-    collectItems({ untranslatedOnly: false });
 
     for (const [id, pair] of translationById.entries()) {
       const node = idToNode.get(id);
@@ -910,7 +1100,7 @@
       }
 
       if (pair.selectionPreview !== undefined) delete pair.selectionPreview;
-      if (setNodeText(node, pair.translation)) {
+      if (setNodeText(node, displayedTranslation(node, pair))) {
         changedCount += 1;
       }
     }
@@ -942,7 +1132,7 @@
 
       const current = normalizeText(node.nodeValue);
 
-      if (current === normalizeText(pair.translation)) {
+      if (current === normalizeText(displayedTranslation(node, pair))) {
         shownAsTranslationCount += 1;
       } else if (current === normalizeText(pair.original)) {
         shownAsOriginalCount += 1;
@@ -1012,16 +1202,21 @@
       const id = nodeToId.get(node);
 
       if (id && translationById.has(id)) {
-        const currentKey = normalizeText(node.nodeValue);
+        // A site can change the exact source without changing its normalized
+        // cache key. Never reuse an edit or overwrite those new characters.
         const pair = translationById.get(id);
+        const leading = pair.original.match(/^\s*/)?.[0] ?? "";
+        const trailing = pair.original.match(/\s*$/)?.[0] ?? "";
+        const renderedTranslation = leading + displayedTranslation(node, pair).trim() + trailing;
 
         const matchesKnownPair =
-          currentKey === normalizeText(pair.original) ||
-          currentKey === normalizeText(pair.translation) ||
+          node.nodeValue === pair.original ||
+          node.nodeValue === renderedTranslation ||
           node.nodeValue === pair.selectionPreview;
 
         if (!matchesKnownPair) {
           translationById.delete(id);
+          manualEdits.delete(node);
         }
       }
 
@@ -1069,6 +1264,10 @@
         });
         if (message?.expectedUrl && message.expectedUrl !== canonicalPageUrl()) {
           return disconnected();
+        }
+        if (message?.type === "VALIDATE_MANUAL_TERM") {
+          return await validateTerm(message) ? { ok: true } :
+            { ok: false, error: browser.i18n.getMessage("manualEditStale") };
         }
         await ensureCacheProfile(
           message?.cacheProfile,
@@ -1121,6 +1320,18 @@
           ),
           ...(await getState())
         };
+      }
+
+      if (message?.type === "GET_MANUAL_EDIT") {
+        return { ok: true, draft: openManualDraft() };
+      }
+
+      if (message?.type === "APPLY_MANUAL_EDIT") {
+        const result = await applyManualDraft(message.token, message.text, message.undo === true);
+        if (!result) {
+          return { ok: false, error: browser.i18n.getMessage("manualEditStale") };
+        }
+        return { ok: true, ...result, ...(await getState()) };
       }
 
       if (message?.type === "GET_SELECTION_ITEMS") {

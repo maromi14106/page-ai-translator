@@ -749,5 +749,74 @@
         "content": "$1"
       }
     }
+  },
+  "manualEditOpen": {
+    "message": "編輯譯文"
+  },
+  "manualEditHint": {
+    "message": "修改會儲存在本機，僅在頁面、設定和段落位置均相符時還原。"
+  },
+  "manualEditSave": {
+    "message": "套用修改"
+  },
+  "manualEditUndo": {
+    "message": "還原 AI 譯文"
+  },
+  "manualEditCancel": {
+    "message": "關閉"
+  },
+  "manualEditSelect": {
+    "message": "請在頁面上只選取一個已翻譯片段中的文字。"
+  },
+  "manualEditStale": {
+    "message": "譯文已變更，請重新選取文字。"
+  },
+  "manualEditApplied": {
+    "message": "已修改所選片段。"
+  },
+  "manualEditReverted": {
+    "message": "已還原所選片段的 AI 譯文。"
+  },
+  "manualEditTemporary": {
+    "message": "此修改僅適用於目前的畫面，重新載入後便會消失。"
+  },
+  "manualEditWriteFailed": {
+    "message": "無法儲存修改。請檢查儲存空間及每個頁面與設定組合的 100 筆修改上限。"
+  },
+  "manualEditCacheWarning": {
+    "message": "刪除快取也會刪除對應頁面和設定的已儲存修改。"
+  },
+  "termTitle": {
+    "message": "加入此網站的術語表"
+  },
+  "termHint": {
+    "message": "請分別在原文與修正後的譯文中選取要加入的詞語，或在下方輸入對應的詞語。"
+  },
+  "termOriginal": {
+    "message": "原文"
+  },
+  "termSource": {
+    "message": "原詞"
+  },
+  "termCorrected": {
+    "message": "修正後的譯文"
+  },
+  "termTarget": {
+    "message": "譯詞"
+  },
+  "termEffect": {
+    "message": "僅儲存在本機。下次翻譯時優先於通用術語。翻譯設定變更後，頁面會恢復原文。"
+  },
+  "termSave": {
+    "message": "加入此網站"
+  },
+  "termSaved": {
+    "message": "已加入此網站的術語表。若要復原，請刪除新增的那一行並儲存。"
+  },
+  "termInvalid": {
+    "message": "請從兩段文字中選取不同的詞語，各限一行，最多 100 個字元。原詞不能包含 = 或 → 等分隔符號。"
+  },
+  "termConflict": {
+    "message": "此網站的設定已變更或有未儲存的內容。請儲存或捨棄草稿，檢查最新設定後再試一次。"
   }
 }

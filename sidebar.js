@@ -65,6 +65,21 @@ const cancelButton = document.getElementById("cancelButton");
 const showOriginalButton = document.getElementById("showOriginalButton");
 const showTranslationButton = document.getElementById("showTranslationButton");
 const translateSelectionButton = document.getElementById("translateSelectionButton");
+const manualEditButton = document.getElementById("manualEditButton");
+const manualEditPanel = document.getElementById("manualEditPanel");
+const manualEditText = document.getElementById("manualEditText");
+const manualEditSave = document.getElementById("manualEditSave");
+const manualEditUndo = document.getElementById("manualEditUndo");
+const manualEditCancel = document.getElementById("manualEditCancel");
+let manualEditTarget = null;
+const termPanel = document.getElementById("termPanel");
+const termOriginal = document.getElementById("termOriginal");
+const termCorrected = document.getElementById("termCorrected");
+const termSource = document.getElementById("termSource");
+const termTarget = document.getElementById("termTarget");
+const termSave = document.getElementById("termSave");
+const termFeedback = document.getElementById("termFeedback");
+let termContext = null;
 
 const pageState = document.getElementById("pageState");
 const pageStats = document.getElementById("pageStats");
@@ -262,6 +277,8 @@ function setTranslating(value) {
   terminologyPolicy.disabled = value;
   customInstructions.disabled = value;
   translateSelectionButton.disabled = value || !activePage;
+  manualEditButton.disabled = value || !activePage;
+  if (value) closeManualEditor();
   translateButton.disabled = value || !activePage;
   retranslateButton.disabled = value || !activePage || retranslateButton.hidden;
   showOriginalButton.disabled = value;
@@ -948,6 +965,8 @@ async function updatePageState() {
   translateButton.disabled = true;
   retranslateButton.disabled = true;
   translateSelectionButton.disabled = true;
+  manualEditButton.disabled = true;
+  closeManualEditor();
   showOriginalButton.disabled = true;
   showTranslationButton.disabled = true;
   clearCacheButton.disabled = true;
@@ -957,6 +976,7 @@ async function updatePageState() {
     const scope = SiteRules.scope(tab, defaults.targetLanguage);
     if (!scope) throw new Error(msg(tab.url ? "errorProtectedPage" : "errorHostPermission"));
     scope.canSaveSite = isRegularTab(tab);
+    scope.allowTermSave = scope.canSaveSite;
     const page = await SiteRules.read(scope, defaults);
     if (revision !== pageRevision) return;
     const response = await sendToTab(page, "GET_TRANSLATION_STATE");
@@ -975,6 +995,7 @@ async function updatePageState() {
     activePage = page;
     translateButton.disabled = false;
     translateSelectionButton.disabled = false;
+    manualEditButton.disabled = false;
     updatePageDisplay(response);
   } catch (error) {
     if (revision !== pageRevision) return;
@@ -1089,7 +1110,7 @@ async function refreshCacheList() {
         removeButton.disabled = true;
 
         try {
-          await browser.storage.local.remove(item.key);
+          await browser.storage.local.remove([item.key, item.key + ".manual.v1"]);
 
           const latest = await readCacheIndex();
           if (!cacheAllowed) return;
@@ -1196,6 +1217,107 @@ function showTranslationResult(key, changed, skipped) {
     ? summary + " " + msg("glossarySkipped", String(skipped))
     : summary);
 }
+
+function showTermPanel(page, candidate) {
+  termContext = page?.allowTermSave && candidate ? { page, candidate } : null;
+  termPanel.hidden = !termContext;
+  termPanel.open = false;
+  termFeedback.textContent = "";
+  termSource.value = termTarget.value = "";
+  termSave.disabled = true;
+  termOriginal.value = termContext ? candidate.original : "";
+  termCorrected.value = termContext ? candidate.corrected : "";
+  document.getElementById("termScope").textContent = termContext
+    ? page.origin + " → " + TARGET_LANGUAGES[page.language].label : "";
+}
+
+function updateTermFields() {
+  termFeedback.textContent = "";
+  termSave.disabled = !termSource.value.trim() || !termTarget.value.trim();
+}
+
+for (const [context, field] of [[termOriginal, termSource], [termCorrected, termTarget]]) {
+  context.addEventListener("select", () => {
+    const selected = context.value.slice(context.selectionStart, context.selectionEnd).trim();
+    if (!selected || !termContext) return;
+    // A single-line input silently drops newlines. Reject rather than joining terms.
+    field.value = /[\r\n]/.test(selected) ? "" : selected;
+    updateTermFields();
+    if (!field.value) termFeedback.textContent = msg("termInvalid");
+  });
+  field.addEventListener("input", updateTermFields);
+}
+
+termSave.addEventListener("click", async () => {
+  const context = termContext;
+  if (!context || isTranslating) return;
+  const { page, candidate } = context;
+  try {
+    await ruleEditor.registerTerm(page, candidate, termSource.value.trim(), termTarget.value.trim(),
+      async () => {
+        await sendToTab(page, "VALIDATE_MANUAL_TERM", { token: candidate.token });
+        if (await checkedPage() !== page || !cacheAllowed || context !== termContext || isTranslating) {
+          throw new Error(msg("manualEditStale"));
+        }
+      });
+  } catch (error) {
+    if (context === termContext) termFeedback.textContent = friendlyError(error);
+  }
+});
+
+function closeManualEditor() {
+  showTermPanel(null);
+  manualEditPanel.hidden = true;
+  manualEditTarget = null;
+  manualEditText.value = "";
+}
+
+manualEditButton.addEventListener("click", async () => {
+  closeManualEditor();
+  try {
+    const page = await checkedPage();
+    const { draft } = await sendToTab(page, "GET_MANUAL_EDIT");
+    if (activePage !== page || isTranslating) return;
+    if (!draft) return showMessage(msg("manualEditSelect"));
+    manualEditTarget = { page, token: draft.token };
+    manualEditText.value = draft.text;
+    manualEditSave.disabled = !draft.text || draft.text.length > 5000;
+    manualEditUndo.hidden = !draft.canUndo;
+    manualEditPanel.hidden = false;
+    showTermPanel(page, draft.term);
+    manualEditText.focus();
+    manualEditText.select();
+  } catch (error) {
+    showMessage(friendlyError(error));
+  }
+});
+
+async function commitManualEditor(undo) {
+  const target = manualEditTarget;
+  const text = manualEditText.value.trim();
+  if (!target || isTranslating || (!undo && !text)) return;
+  closeManualEditor();
+  try {
+    const page = await checkedPage();
+    if (page !== target.page) return;
+    const state = await sendToTab(page, "APPLY_MANUAL_EDIT", { token: target.token, text, undo });
+    if (activePage !== page || isTranslating) return;
+    updatePageDisplay(state);
+    showTermPanel(page, state.term);
+    showMessage(msg(undo ? "manualEditReverted" :
+      state.temporary ? "manualEditTemporary" : "manualEditApplied"));
+  } catch (error) {
+    showMessage(friendlyError(error));
+  }
+}
+
+manualEditText.addEventListener("input", () => {
+  showTermPanel(null);
+  manualEditSave.disabled = !manualEditText.value.trim() || manualEditText.value.length > 5000;
+});
+manualEditSave.addEventListener("click", () => commitManualEditor(false));
+manualEditUndo.addEventListener("click", () => commitManualEditor(true));
+manualEditCancel.addEventListener("click", closeManualEditor);
 
 translateSelectionButton.addEventListener("click", async () => {
   if (isTranslating || !activePage) return;

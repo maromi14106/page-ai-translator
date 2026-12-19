@@ -749,5 +749,74 @@
         "content": "$1"
       }
     }
+  },
+  "manualEditOpen": {
+    "message": "Übersetzung bearbeiten"
+  },
+  "manualEditHint": {
+    "message": "Änderungen werden auf diesem Gerät gespeichert und nur bei gleicher Textstelle, Seite und Einstellung wiederhergestellt."
+  },
+  "manualEditSave": {
+    "message": "Änderung anwenden"
+  },
+  "manualEditUndo": {
+    "message": "KI-Übersetzung wiederherstellen"
+  },
+  "manualEditCancel": {
+    "message": "Schließen"
+  },
+  "manualEditSelect": {
+    "message": "Wählen Sie Text in einem einzigen übersetzten Abschnitt aus."
+  },
+  "manualEditStale": {
+    "message": "Die Übersetzung hat sich geändert. Wählen Sie den Text erneut aus."
+  },
+  "manualEditApplied": {
+    "message": "Der ausgewählte Abschnitt wurde bearbeitet."
+  },
+  "manualEditReverted": {
+    "message": "Die KI-Übersetzung des ausgewählten Abschnitts wurde wiederhergestellt."
+  },
+  "manualEditTemporary": {
+    "message": "Diese Änderung gilt nur für die aktuelle Ansicht und geht beim Neuladen verloren."
+  },
+  "manualEditWriteFailed": {
+    "message": "Speichern fehlgeschlagen. Prüfe den Speicherplatz und das Limit von 100 Änderungen pro Seite und Einstellung."
+  },
+  "manualEditCacheWarning": {
+    "message": "Beim Löschen eines Cache werden auch seine gespeicherten Änderungen gelöscht."
+  },
+  "termTitle": {
+    "message": "Zum Glossar dieser Website hinzufügen"
+  },
+  "termHint": {
+    "message": "Markieren Sie in beiden Texten nur den Begriff oder geben Sie die entsprechenden Wörter unten ein."
+  },
+  "termOriginal": {
+    "message": "Originaltext"
+  },
+  "termSource": {
+    "message": "Ausgangsbegriff"
+  },
+  "termCorrected": {
+    "message": "Korrigierter Text"
+  },
+  "termTarget": {
+    "message": "Übersetzung"
+  },
+  "termEffect": {
+    "message": "Lokal gespeichert. Ab der nächsten Übersetzung hat der Eintrag Vorrang vor gemeinsamen Einträgen. Bei geänderten Einstellungen erscheint wieder der Originaltext."
+  },
+  "termSave": {
+    "message": "Für diese Website hinzufügen"
+  },
+  "termSaved": {
+    "message": "Zum Glossar dieser Website hinzugefügt. Zum Rückgängigmachen die neue Zeile entfernen und speichern."
+  },
+  "termInvalid": {
+    "message": "Wählen Sie zwei verschiedene Begriffe aus den Texten, jeweils einzeilig mit bis zu 100 Zeichen. Keine Trennzeichen wie = oder → im Ausgangsbegriff."
+  },
+  "termConflict": {
+    "message": "Website-Einstellungen wurden geändert oder sind noch nicht gespeichert. Speichern oder verwerfen Sie den Entwurf, prüfen Sie die Einstellungen und versuchen Sie es erneut."
   }
 }

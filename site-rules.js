@@ -9,6 +9,7 @@ const SiteRules = (() => {
     url.hash = "";
     return {
       tabId: tab.id,
+      allowTermSave: tab.incognito === false,
       url: url.href,
       origin: url.origin,
       language,
@@ -39,6 +40,40 @@ const SiteRules = (() => {
     const text = terms.map(([source, target]) => source + " = " + target).join("\n");
     if (text.length > limit) throw new Error(msg("glossaryTooLong", String(limit)));
     return text;
+  }
+
+  function addTerm(page, candidate, source, target) {
+    const valid = (value, context) => typeof value === "string" && value.length > 0 &&
+      value.length <= 100 && value === value.trim() &&
+      !/[\p{Cc}\p{Cs}\p{Zl}\p{Zp}\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/u.test(value) &&
+      context.includes(value);
+    if (!page.allowTermSave || !candidate ||
+        !valid(source, candidate.original) || !valid(target, candidate.corrected) ||
+        separator.test(source) || source === target) throw new Error(msg("termInvalid"));
+    const terms = [...(page.site.terms ?? []), [source, target]];
+    // The same duplicate, size and round-trip guarantees as manual entry.
+    if (JSON.stringify(parse(format(terms))) !== JSON.stringify(terms)) {
+      throw new Error(msg("termInvalid"));
+    }
+    return { ...page.site, terms };
+  }
+
+  // Serialize all editor writes across sidebar windows, including ordinary
+  // saves/deletes. Never let a stale draft replace a newly registered term.
+  async function update(key, expected, next, guard) {
+    const write = async () => {
+      const latest = (await browser.storage.local.get(key))[key] ?? {};
+      if (JSON.stringify(latest) !== JSON.stringify(expected)) {
+        throw new Error(msg("termConflict"));
+      }
+      if (guard) await guard();
+      if (next) await browser.storage.local.set({ [key]: next });
+      else await browser.storage.local.remove(key);
+    };
+    if (navigator.locks) return navigator.locks.request("pageAITranslator.rules", write);
+    // Keep the original manual editor usable in restricted contexts.
+    if (guard) throw new Error(msg("termConflict"));
+    return write();
   }
 
   function importText(text, language) {
@@ -170,5 +205,5 @@ const SiteRules = (() => {
     return translated;
   }
 
-  return { scope, parse, format, importText, read, translate, limit };
+  return { scope, parse, format, addTerm, update, importText, read, translate, limit };
 })();

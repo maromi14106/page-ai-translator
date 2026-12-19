@@ -749,5 +749,74 @@
         "content": "$1"
       }
     }
+  },
+  "manualEditOpen": {
+    "message": "Modifier la traduction"
+  },
+  "manualEditHint": {
+    "message": "Les corrections sont enregistrées sur cet appareil. Elles ne sont rétablies que si le passage, la page et les réglages correspondent."
+  },
+  "manualEditSave": {
+    "message": "Appliquer la modification"
+  },
+  "manualEditUndo": {
+    "message": "Rétablir la traduction IA"
+  },
+  "manualEditCancel": {
+    "message": "Fermer"
+  },
+  "manualEditSelect": {
+    "message": "Sélectionnez du texte dans un seul segment traduit."
+  },
+  "manualEditStale": {
+    "message": "La traduction a changé. Sélectionnez de nouveau le texte."
+  },
+  "manualEditApplied": {
+    "message": "Le segment sélectionné a été modifié."
+  },
+  "manualEditReverted": {
+    "message": "La traduction IA du segment sélectionné a été rétablie."
+  },
+  "manualEditTemporary": {
+    "message": "Cette correction ne vaut que pour l’affichage en cours. Elle sera perdue au rechargement."
+  },
+  "manualEditWriteFailed": {
+    "message": "Échec de l’enregistrement. Vérifiez l’espace disponible et la limite de 100 corrections par page et par configuration."
+  },
+  "manualEditCacheWarning": {
+    "message": "Supprimer un cache efface aussi les corrections associées."
+  },
+  "termTitle": {
+    "message": "Ajouter au glossaire de ce site"
+  },
+  "termHint": {
+    "message": "Sélectionnez uniquement le terme dans chaque texte ou saisissez les mots correspondants ci-dessous."
+  },
+  "termOriginal": {
+    "message": "Texte original"
+  },
+  "termSource": {
+    "message": "Terme source"
+  },
+  "termCorrected": {
+    "message": "Texte corrigé"
+  },
+  "termTarget": {
+    "message": "Traduction"
+  },
+  "termEffect": {
+    "message": "Enregistrement local. Dès la prochaine traduction, ce terme prime sur les entrées communes. Si les règles changent, la page revient au texte original."
+  },
+  "termSave": {
+    "message": "Ajouter pour ce site"
+  },
+  "termSaved": {
+    "message": "Terme ajouté au glossaire du site. Pour annuler, supprimez la nouvelle ligne et enregistrez."
+  },
+  "termInvalid": {
+    "message": "Choisissez deux termes différents dans les textes, chacun sur une ligne et limité à 100 caractères. Évitez les séparateurs comme = et → dans le terme source."
+  },
+  "termConflict": {
+    "message": "Les paramètres du site ont changé ou contiennent des modifications non enregistrées. Enregistrez ou supprimez le brouillon, vérifiez les paramètres et réessayez."
   }
 }

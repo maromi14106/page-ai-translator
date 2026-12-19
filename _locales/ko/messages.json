@@ -749,5 +749,74 @@
         "content": "$1"
       }
     }
+  },
+  "manualEditOpen": {
+    "message": "번역 수정"
+  },
+  "manualEditHint": {
+    "message": "수정 내용은 이 기기에 저장되며 같은 페이지와 설정에서 해당 위치가 일치할 때만 복원됩니다."
+  },
+  "manualEditSave": {
+    "message": "수정 적용"
+  },
+  "manualEditUndo": {
+    "message": "AI 번역으로 되돌리기"
+  },
+  "manualEditCancel": {
+    "message": "닫기"
+  },
+  "manualEditSelect": {
+    "message": "페이지에서 번역된 한 구간 안의 텍스트를 선택하세요."
+  },
+  "manualEditStale": {
+    "message": "번역이 바뀌었습니다. 텍스트를 다시 선택하세요."
+  },
+  "manualEditApplied": {
+    "message": "선택한 구간을 수정했습니다."
+  },
+  "manualEditReverted": {
+    "message": "선택한 구간을 AI 번역으로 되돌렸습니다."
+  },
+  "manualEditTemporary": {
+    "message": "현재 화면에만 반영했습니다. 페이지를 새로 고치면 사라집니다."
+  },
+  "manualEditWriteFailed": {
+    "message": "수정 내용을 저장할 수 없습니다. 저장 공간과 페이지 및 설정별 수정 한도(100건)를 확인하세요."
+  },
+  "manualEditCacheWarning": {
+    "message": "캐시를 삭제하면 해당 페이지와 설정의 저장된 수정 내용도 삭제됩니다."
+  },
+  "termTitle": {
+    "message": "이 사이트의 용어집에 추가"
+  },
+  "termHint": {
+    "message": "원문과 수정한 번역문에서 등록할 단어만 각각 선택하거나 아래에 직접 입력하세요."
+  },
+  "termOriginal": {
+    "message": "원문"
+  },
+  "termSource": {
+    "message": "원어"
+  },
+  "termCorrected": {
+    "message": "수정한 번역문"
+  },
+  "termTarget": {
+    "message": "번역어"
+  },
+  "termEffect": {
+    "message": "기기에 저장되며 다음 번역부터 공통 용어보다 우선합니다. 번역 설정이 바뀌면 페이지가 원문으로 돌아갑니다."
+  },
+  "termSave": {
+    "message": "이 사이트에 추가"
+  },
+  "termSaved": {
+    "message": "이 사이트의 용어집에 추가했습니다. 취소하려면 추가한 줄을 삭제하고 저장하세요."
+  },
+  "termInvalid": {
+    "message": "두 본문에서 서로 다른 단어를 각각 한 줄에 100자 이내로 지정하세요. 원어에는 = 또는 → 등의 구분 기호를 사용할 수 없습니다."
+  },
+  "termConflict": {
+    "message": "사이트 설정이 변경되었거나 저장하지 않은 내용이 있습니다. 초안을 저장하거나 버리고 최신 설정을 확인한 후 다시 시도하세요."
   }
 }

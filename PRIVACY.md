@@ -29,6 +29,14 @@ Page URLs, original text, translations and translation settings (including globa
 Users can delete the current translation-profile cache, individual cached entries, or all translation caches from the sidebar.
 Deleting rules leaves previous caches in place. Clearing caches does not remove saved rules or exported files.
 
+## Manual corrections (v1.3.0a4 preview)
+
+When you apply a correction, the extension can store the edited text in Firefox `storage.local` in a companion record separate from machine translation pairs. An on-device SHA-256 fingerprint covers the full page URL (including any fragment), translation profile, original text and page structure. The companion stores the fingerprint, text position and correction, not the raw fingerprint inputs. The machine cache described above remains separate. A fingerprint is not encryption: avoid entering secrets. Edits are displayed as ordinary page text that the site itself can read.
+
+The extension does not make a translation request when you edit, restore or undo. It does not automatically add edits to a glossary. Manual corrections are session-only in private windows, when the position is ambiguous, or when local hashing or an eligible cache is unavailable. In private windows neither machine translations nor corrections are written to or loaded from the persistent cache. Undo removes an individual saved correction. Removing or evicting a translation cache also removes its associated saved corrections.
+
+In a regular window you can separately select a source term and a translation from a correction and explicitly add them to this site’s glossary. This action saves only the chosen pair in the existing origin- and target-language-specific rules, not the surrounding passages. It makes no translation request and does not use Firefox Sync. The term survives undoing the correction or clearing the translation cache. To remove it, delete its line in the site glossary and save. This shortcut is unavailable in private windows.
+
 ## Private browsing
 
 If you allow the extension in private windows, it keeps translations in the current document only. It does not read, write, list or delete persistent translation caches there. You can switch between the original and the translation until you reload or close the page. The same restrictions apply when Firefox cannot establish a normal browsing context.

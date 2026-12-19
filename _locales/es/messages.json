@@ -749,5 +749,74 @@
         "content": "$1"
       }
     }
+  },
+  "manualEditOpen": {
+    "message": "Editar traducción"
+  },
+  "manualEditHint": {
+    "message": "Los cambios se guardan en este dispositivo y solo se restauran si coinciden el pasaje, la página y la configuración."
+  },
+  "manualEditSave": {
+    "message": "Aplicar cambio"
+  },
+  "manualEditUndo": {
+    "message": "Restaurar traducción de IA"
+  },
+  "manualEditCancel": {
+    "message": "Cerrar"
+  },
+  "manualEditSelect": {
+    "message": "Selecciona texto dentro de un solo segmento traducido."
+  },
+  "manualEditStale": {
+    "message": "La traducción cambió. Vuelve a seleccionar el texto."
+  },
+  "manualEditApplied": {
+    "message": "Se editó el segmento seleccionado."
+  },
+  "manualEditReverted": {
+    "message": "Se restauró la traducción de IA del segmento seleccionado."
+  },
+  "manualEditTemporary": {
+    "message": "Este cambio solo se aplica a la vista actual. Se perderá al recargar."
+  },
+  "manualEditWriteFailed": {
+    "message": "No se pudo guardar. Comprueba el espacio disponible y el límite de 100 cambios por página y configuración."
+  },
+  "manualEditCacheWarning": {
+    "message": "Al borrar una caché también se borran los cambios guardados en ella."
+  },
+  "termTitle": {
+    "message": "Añadir al glosario de este sitio"
+  },
+  "termHint": {
+    "message": "Selecciona solo el término en cada texto o escribe las palabras correspondientes debajo."
+  },
+  "termOriginal": {
+    "message": "Texto original"
+  },
+  "termSource": {
+    "message": "Término original"
+  },
+  "termCorrected": {
+    "message": "Texto corregido"
+  },
+  "termTarget": {
+    "message": "Traducción"
+  },
+  "termEffect": {
+    "message": "Se guarda en el dispositivo. En la próxima traducción tendrá prioridad sobre las entradas comunes. Si cambian las reglas, volverás a ver el texto original."
+  },
+  "termSave": {
+    "message": "Añadir para este sitio"
+  },
+  "termSaved": {
+    "message": "Se añadió al glosario del sitio. Para deshacerlo, elimina la línea nueva y guarda los cambios."
+  },
+  "termInvalid": {
+    "message": "Elige términos distintos de ambos textos, de una línea y hasta 100 caracteres cada uno. No uses separadores como = o → en el término original."
+  },
+  "termConflict": {
+    "message": "Los ajustes del sitio cambiaron o están sin guardar. Guarda o descarta el borrador, revisa los ajustes e inténtalo de nuevo."
   }
 }

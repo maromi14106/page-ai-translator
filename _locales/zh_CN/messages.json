@@ -749,5 +749,74 @@
         "content": "$1"
       }
     }
+  },
+  "manualEditOpen": {
+    "message": "编辑译文"
+  },
+  "manualEditHint": {
+    "message": "修改保存在本机，仅在页面、设置和段落位置均匹配时恢复。"
+  },
+  "manualEditSave": {
+    "message": "应用修改"
+  },
+  "manualEditUndo": {
+    "message": "恢复 AI 译文"
+  },
+  "manualEditCancel": {
+    "message": "关闭"
+  },
+  "manualEditSelect": {
+    "message": "请在页面上仅选择一个已翻译片段中的文字。"
+  },
+  "manualEditStale": {
+    "message": "译文已更改，请重新选择文字。"
+  },
+  "manualEditApplied": {
+    "message": "已修改所选片段。"
+  },
+  "manualEditReverted": {
+    "message": "已恢复所选片段的 AI 译文。"
+  },
+  "manualEditTemporary": {
+    "message": "该修改仅对当前视图有效，重新加载后会丢失。"
+  },
+  "manualEditWriteFailed": {
+    "message": "无法保存修改。请检查存储空间及每个页面和设置组合的 100 条修改上限。"
+  },
+  "manualEditCacheWarning": {
+    "message": "删除缓存也会删除对应页面和设置的已保存修改。"
+  },
+  "termTitle": {
+    "message": "添加到此网站的术语表"
+  },
+  "termHint": {
+    "message": "请分别在原文和修正后的译文中选中要添加的词语，或在下方输入对应的词语。"
+  },
+  "termOriginal": {
+    "message": "原文"
+  },
+  "termSource": {
+    "message": "原词"
+  },
+  "termCorrected": {
+    "message": "修正后的译文"
+  },
+  "termTarget": {
+    "message": "译词"
+  },
+  "termEffect": {
+    "message": "仅保存在本机。下次翻译时优先于通用术语。翻译设置更改后，页面将恢复为原文。"
+  },
+  "termSave": {
+    "message": "添加到此网站"
+  },
+  "termSaved": {
+    "message": "已添加到此网站的术语表。如需撤销，请删除新增的行并保存。"
+  },
+  "termInvalid": {
+    "message": "请从两段文字中选取不同的词语，各限一行，最多 100 个字符。原词不能包含 = 或 → 等分隔符。"
+  },
+  "termConflict": {
+    "message": "此网站的设置已更改或有未保存的内容。请保存或放弃草稿，检查最新设置后重试。"
   }
 }

@@ -103,7 +103,7 @@ function createRulesEditor(refresh, checkSiteAccess) {
       policy: policy.value, instructions: instructions.value
     };
     if (JSON.stringify(initial()) === JSON.stringify(draft)) drafts.delete(key());
-    else drafts.set(key(), draft);
+    else drafts.set(key(), { ...draft, base: drafts.get(key())?.base ?? saved() });
     notice(drafts.has(key()) ? msg("siteDraftHint") : "");
     updateControls();
   }
@@ -136,14 +136,45 @@ function createRulesEditor(refresh, checkSiteAccess) {
       if (empty && !confirm(msg("siteConfirmDelete", el("siteScope").textContent))) return;
       saving = true;
       updateControls();
-      if (local) await verify();
-      if (empty) await browser.storage.local.remove(scopeKey);
-      else await browser.storage.local.set({ [scopeKey]: data });
+      // Recheck after acquiring the shared lock. Keep the regular editor
+      // available without Web Locks, but never write a private site's origin.
+      if (local && !navigator.locks) await verify();
+      await SiteRules.update(scopeKey, drafts.get(scopeKey)?.base ?? saved(),
+        empty ? null : data, local && navigator.locks ? verify : undefined);
       drafts.delete(scopeKey);
       await refresh();
       if (scopeKey === key()) notice(msg(empty ? "siteDeleted" : "siteSaved"));
     } catch (error) {
       if (scopeKey === key()) notice(error.message, true);
+    } finally {
+      saving = false;
+      updateControls();
+    }
+  }
+
+  async function registerTerm(context, candidate, source, target, validate) {
+    if (!page?.canSaveSite || context !== page || saving || locked || drafts.has(page.siteKey)) {
+      throw new Error(msg("termConflict"));
+    }
+    const data = SiteRules.addTerm(context, candidate, source, target);
+    saving = true;
+    updateControls();
+    try {
+      await SiteRules.update(context.siteKey, context.site, data, async () => {
+        await validate();
+        if (context !== page || locked || drafts.has(context.siteKey)) {
+          throw new Error(msg("manualEditStale"));
+        }
+      });
+      await refresh();
+      if (page?.siteKey !== context.siteKey || page.tabId !== context.tabId) return;
+      local = true;
+      render();
+      notice(msg("termSaved"));
+      el("sitePanel").open = true;
+      glossary.focus();
+      glossary.setSelectionRange(glossary.value.length, glossary.value.length);
+      el("sitePanel").scrollIntoView({ block: "start" });
     } finally {
       saving = false;
       updateControls();
@@ -205,6 +236,7 @@ function createRulesEditor(refresh, checkSiteAccess) {
   });
 
   return {
+    registerTerm,
     show(next) {
       page = next;
       render();

@@ -749,5 +749,74 @@
         "content": "$1"
       }
     }
+  },
+  "manualEditOpen": {
+    "message": "Edit translation"
+  },
+  "manualEditHint": {
+    "message": "Edits are stored on this device and restored only when the same passage, page and settings match."
+  },
+  "manualEditSave": {
+    "message": "Apply edit"
+  },
+  "manualEditUndo": {
+    "message": "Restore AI translation"
+  },
+  "manualEditCancel": {
+    "message": "Close"
+  },
+  "manualEditSelect": {
+    "message": "Select text within a single translated segment on the page."
+  },
+  "manualEditStale": {
+    "message": "The translation changed. Select the text again."
+  },
+  "manualEditApplied": {
+    "message": "Edited the selected segment."
+  },
+  "manualEditReverted": {
+    "message": "Restored the AI translation for the selected segment."
+  },
+  "manualEditTemporary": {
+    "message": "This edit applies to the current view only. It will not survive a reload."
+  },
+  "manualEditWriteFailed": {
+    "message": "Could not save this edit. Check storage space and the limit of 100 edits per page and settings."
+  },
+  "manualEditCacheWarning": {
+    "message": "Deleting a cache also deletes its saved edits."
+  },
+  "termTitle": {
+    "message": "Add to this site’s glossary"
+  },
+  "termHint": {
+    "message": "Select just the term in each passage, or enter the matching words below."
+  },
+  "termOriginal": {
+    "message": "Original text"
+  },
+  "termSource": {
+    "message": "Source term"
+  },
+  "termCorrected": {
+    "message": "Corrected text"
+  },
+  "termTarget": {
+    "message": "Translation"
+  },
+  "termEffect": {
+    "message": "Stored locally. This term takes priority over shared entries on the next translation. A change to translation settings restores the original page text."
+  },
+  "termSave": {
+    "message": "Add for this site"
+  },
+  "termSaved": {
+    "message": "Added to this site’s glossary. To undo, remove the new line and save."
+  },
+  "termInvalid": {
+    "message": "Choose different terms from the two passages, each on one line and up to 100 characters. Avoid separators such as = or → in the source term."
+  },
+  "termConflict": {
+    "message": "Site settings have changed or contain unsaved edits. Save or discard the draft, check the latest settings and try again."
   }
 }
