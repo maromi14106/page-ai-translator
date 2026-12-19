@@ -1,3 +1,8 @@
+# Page AI Translator v1.3.0a5 (private packaging preview)
+
+- The test archive now includes the license and security reporting instructions referenced in the README. The reporting instructions ask for the version used to reproduce the issue rather than naming an obsolete supported version.
+- Aside from the displayed version, extension code, permissions, and translation behavior are unchanged from a4. This is not a production release.
+
 # Page AI Translator v1.3.0a4 (private development preview)
 
 - Combines the site glossary and occurrence-specific corrections tested in a3 with the private-window protections released in v1.2.3. This is not a production release.

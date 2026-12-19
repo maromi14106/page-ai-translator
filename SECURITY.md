@@ -15,13 +15,9 @@ Page AI Translator にセキュリティ上の問題や脆弱性を発見した�
 
 通常の不具合や機能要望は GitHub Issues から報告できます。
 
-## 対応バージョン
+## 再現に使ったバージョン
 
-現在サポートしているバージョン:
-
-| Version | Supported |
-| --- | --- |
-| 1.0.x | Yes |
+可能であれば、[Firefox Add-ons の配布ページ](https://addons.mozilla.org/addon/page-ai-translator/)で公開されている最新版でも再現するか確認し、報告に拡張機能と Firefox のバージョンを添えてください。最新版で確認できない場合は、実際に使っているバージョンを記載してください。
 
 ## Scope
 
