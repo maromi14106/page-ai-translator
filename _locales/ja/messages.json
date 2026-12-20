@@ -824,5 +824,11 @@
   },
   "peekSelect": {
     "message": "ページ上で、ひと続きの訳文の一部を選んでください。"
+  },
+  "peekCompare": {
+    "message": "訳文も表示"
+  },
+  "peekTranslation": {
+    "message": "現在の訳文"
   }
 }

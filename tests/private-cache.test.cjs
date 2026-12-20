@@ -106,7 +106,7 @@ for (const privacy of [true, undefined, null]) {
   });
 }
 
-async function sidebar(store, context, incognito) {
+async function sidebar(store, context, incognito, onPeek) {
   const active = { url, id: 1, incognito };
   const queried = [];
   const sent = [];
@@ -115,7 +115,7 @@ async function sidebar(store, context, incognito) {
     const handlers = {};
     return {
       children: [], options: [], classList: { toggle: noop, add: noop, remove: noop },
-      value: "", setAttribute: noop, querySelector() { return this.children[0]; },
+      value: "", setAttribute: noop, focus: noop, querySelector() { return this.children[0]; },
       appendChild(child) { this.children.push(child); },
       set textContent(v) { this.text = v; this.children = []; }, get textContent() { return this.text; },
       set innerHTML(v) { this.children = []; },
@@ -140,8 +140,9 @@ async function sidebar(store, context, incognito) {
           if (active.fail) throw Error("no tab");
           return [{ ...active }];
         },
-        async sendMessage(id, request) {
+        async sendMessage(id, request, options) {
           sent.push(request.type);
+          if (request.type === "GET_SELECTED_ORIGINAL" && onPeek) return onPeek(id, request, options);
           return { ok: true, persistentPairCount: 12, persistentCacheKey: "synthetic" };
         }
       }
@@ -219,4 +220,45 @@ test("regular sidebar can edit a site; stale tab or lost access blocks destructi
   await sandbox.clearAllTranslationCaches();
   assert.equal(store.data[index], undefined);
   assert.deepEqual(store.data[site], before[site]);
+});
+
+test("compare toggles a read-only snapshot with no further messages or storage and clears both fields", async () => {
+  const store = storage();
+  const { el, sent } = await sidebar(store, true, true, (id, request, options) => {
+    assert.equal(id, 1);
+    assert.equal(request.documentUrl, url);
+    assert.equal(options.frameId, 0);
+    return { ok: true, original: "Fireball", translation: "火の玉" };
+  });
+  sent.length = 0;
+  store.calls.length = 0;
+  await el("peekOriginalButton").emit();
+  assert.equal(el("peekOriginalPanel").hidden, false);
+  assert.equal(el("peekOriginalText").value, "Fireball");
+  assert.equal(el("peekTranslationPanel").hidden, true);
+  el("peekCompare").checked = true;
+  await el("peekCompare").emit("change");
+  assert.equal(el("peekTranslationText").value, "火の玉");
+  assert.equal(el("peekTranslationPanel").hidden, false);
+  el("peekCompare").checked = false;
+  await el("peekCompare").emit("change");
+  assert.equal(el("peekTranslationPanel").hidden, true);
+  await el("peekOriginalClose").emit();
+  assert.equal(el("peekOriginalText").value, "");
+  assert.equal(el("peekTranslationText").value, "");
+  assert.deepEqual(sent, ["GET_SELECTED_ORIGINAL"]);
+  assert.deepEqual(store.calls, []);
+});
+
+test("late compare response cannot render after the displayed document changes", async () => {
+  let finish;
+  const { el, active } = await sidebar(storage(), false, false, () => new Promise(resolve => { finish = resolve; }));
+  const pending = el("peekOriginalButton").emit();
+  await frame();
+  active.url = "https://different.test/";
+  finish({ ok: true, original: "Fireball", translation: "火の玉" });
+  await pending;
+  assert.equal(el("peekOriginalPanel").hidden, true);
+  assert.equal(el("peekOriginalText").value, "");
+  assert.equal(el("peekTranslationText").value, "");
 });

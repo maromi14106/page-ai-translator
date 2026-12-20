@@ -397,7 +397,9 @@ test("peek reads exact live text only and makes no storage calls or changes", as
   f.select(f.first, f.first, 3, 5);
   const counts = [f.reads(), f.writes()];
   const prior = f.first.nodeValue;
-  assert.equal((await peek(f)).original, "  백열격을 사용합니다.  ");
+  const match = await peek(f);
+  assert.equal(match.original, "  백열격을 사용합니다.  ");
+  assert.equal(match.translation, prior);
   assert.equal(f.first.nodeValue, prior);
   assert.deepEqual([f.reads(), f.writes()], counts);
 });
@@ -405,8 +407,12 @@ test("peek reads exact live text only and makes no storage calls or changes", as
 test("peek binds to occurrence even after manual edits and does not invalidate an active edit", async () => {
   const f = harness(); await f.translate(); await apply(f, corrected); f.select(f.first);
   const draft = (await f.send("GET_MANUAL_EDIT")).draft;
-  assert.equal((await peek(f)).original, original);
+  const match = await peek(f);
+  assert.equal(match.original, original);
+  assert.equal(match.translation, corrected);
   assert.equal((await f.send("APPLY_MANUAL_EDIT", { token: draft.token, text: "", undo: true })).ok, true);
+  f.select(f.first);
+  assert.equal((await peek(f)).translation, machine);
 });
 
 test("peek rejects cross-unit, no selection after earlier selection, modified and detached nodes", async () => {
@@ -441,7 +447,9 @@ test("peek rejects untracked, original-only and partial translation views", asyn
 test("private peek uses only a retained live pair, no hydration/writes", async () => {
   const f = harness(new Map(), { incognito:true }); await f.translate(); f.select(f.link);
   const counts = [f.reads(), f.writes()];
-  assert.equal((await peek(f)).original, "Details");
+  const match = await peek(f);
+  assert.equal(match.original, "Details");
+  assert.equal(match.translation, "詳細");
   assert.deepEqual([f.reads(), f.writes()], counts);
   assert.equal(f.storage.size, 0);
 });

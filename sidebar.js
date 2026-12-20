@@ -88,14 +88,24 @@ const clearCacheButton = document.getElementById("clearCacheButton");
 const peekOriginalButton = document.getElementById("peekOriginalButton");
 const peekOriginalPanel = document.getElementById("peekOriginalPanel");
 const peekOriginalText = document.getElementById("peekOriginalText");
+const peekCompare = document.getElementById("peekCompare");
+const peekTranslationPanel = document.getElementById("peekTranslationPanel");
+const peekTranslationText = document.getElementById("peekTranslationText");
 let peekRevision = 0;
 
 function closePeek() {
   ++peekRevision;
   peekOriginalPanel.hidden = true;
   peekOriginalText.value = "";
+  peekCompare.checked = false;
+  peekTranslationPanel.hidden = true;
+  peekTranslationText.value = "";
   peekOriginalButton.setAttribute("aria-expanded", "false");
 }
+
+peekCompare.addEventListener("change", () => {
+  peekTranslationPanel.hidden = peekOriginalPanel.hidden || !peekCompare.checked;
+});
 
 document.getElementById("peekOriginalClose").addEventListener("click", () => {
   closePeek();
@@ -116,10 +126,12 @@ peekOriginalButton.addEventListener("click", async () => {
     const latest = await getActiveTab();
     if (rev !== peekRevision || activePage !== page || latest.id !== tab.id ||
         latest.url !== tab.url || isTranslating) return;
-    if (!result?.ok || typeof result.original !== "string" || !result.original.trim()) {
+    if (!result?.ok || typeof result.original !== "string" || !result.original.trim() ||
+        typeof result.translation !== "string" || !result.translation.trim()) {
       return showMessage(msg("peekSelect"));
     }
     peekOriginalText.value = result.original;
+    peekTranslationText.value = result.translation;
     peekOriginalPanel.hidden = false;
     peekOriginalButton.setAttribute("aria-expanded", "true");
     peekOriginalText.focus();

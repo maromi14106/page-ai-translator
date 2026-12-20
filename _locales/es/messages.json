@@ -824,5 +824,11 @@
   },
   "peekSelect": {
     "message": "Selecciona texto dentro de un solo pasaje traducido de la página."
+  },
+  "peekCompare": {
+    "message": "Mostrar también la traducción"
+  },
+  "peekTranslation": {
+    "message": "Traducción actual"
   }
 }

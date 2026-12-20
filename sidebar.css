@@ -266,6 +266,13 @@ fieldset {
   border: 0;
 }
 
+.peek-compare-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
 #termPanel {
   margin-top: 10px;
   padding: 10px;

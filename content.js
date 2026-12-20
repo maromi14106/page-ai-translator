@@ -388,7 +388,7 @@
   }
 
   // This is a read of an already displayed occurrence, not a cache lookup.
-  function selectedOriginal(request) {
+  function selectedPassage(request) {
     if (!currentCacheProfile || request.cacheProfile !== currentCacheProfile ||
         request.documentUrl !== location.href || manualUrl !== location.href ||
         preferredView !== "translated") return null;
@@ -403,7 +403,7 @@
     if (!pair || pair.partial || pair.selectionPreview !== undefined ||
         typeof pair.original !== "string" || !isTranslatableTextNode(node, pair.original) ||
         node.nodeValue.trim() !== displayedTranslation(node, pair).trim()) return null;
-    return pair.original;
+    return { original: pair.original, translation: node.nodeValue };
   }
 
   function openManualDraft() {
@@ -1278,7 +1278,9 @@
     const run = async () => {
       // Never hydrate, restore or switch profiles as a side effect of inspecting.
       if (message?.type === "GET_SELECTED_ORIGINAL") {
-        return { ok: true, original: selectedOriginal(message) };
+        const passage = selectedPassage(message);
+        return { ok: true, original: passage?.original ?? null,
+          translation: passage?.translation ?? null };
       }
       if (message?.type !== "PING_CONTENT_SCRIPT") {
         const disconnected = () => ({

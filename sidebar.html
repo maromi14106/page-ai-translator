@@ -132,6 +132,14 @@
       <div id="peekOriginalPanel" hidden>
         <label for="peekOriginalText" data-i18n="termOriginal">原文</label>
         <textarea id="peekOriginalText" rows="3" readonly dir="auto"></textarea>
+        <label class="peek-compare-toggle">
+          <input id="peekCompare" type="checkbox" aria-controls="peekTranslationPanel">
+          <span data-i18n="peekCompare">訳文も表示</span>
+        </label>
+        <div id="peekTranslationPanel" hidden>
+          <label for="peekTranslationText" data-i18n="peekTranslation">現在の訳文</label>
+          <textarea id="peekTranslationText" rows="3" readonly dir="auto"></textarea>
+        </div>
         <button id="peekOriginalClose" class="ghost" type="button" data-i18n="manualEditCancel">閉じる</button>
       </div>
 

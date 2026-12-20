@@ -824,5 +824,11 @@
   },
   "peekSelect": {
     "message": "请在页面上选中同一段译文中的部分文字。"
+  },
+  "peekCompare": {
+    "message": "同时显示译文"
+  },
+  "peekTranslation": {
+    "message": "当前译文"
   }
 }
