@@ -37,6 +37,10 @@ The extension does not make a translation request when you edit, restore or undo
 
 In a regular window you can separately select a source term and a translation from a correction and explicitly add them to this site’s glossary. This action saves only the chosen pair in the existing origin- and target-language-specific rules, not the surrounding passages. It makes no translation request and does not use Firefox Sync. The term survives undoing the correction or clearing the translation cache. To remove it, delete its line in the site glossary and save. This shortcut is unavailable in private windows.
 
+## Inspecting the original and translation
+
+The sidebar can display the retained original for a selected unit in an already translated page. You can optionally show the corresponding text displayed on the page, including manual corrections. This feature uses the current document only. It does not request a translation, write to the page or storage, or load from the persistent cache. Closing the panel or switching the page clears the comparison. Private browsing restrictions remain unchanged.
+
 ## Private browsing
 
 If you allow the extension in private windows, it keeps translations in the current document only. It does not read, write, list or delete persistent translation caches there. You can switch between the original and the translation until you reload or close the page. The same restrictions apply when Firefox cannot establish a normal browsing context.
