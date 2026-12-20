@@ -387,6 +387,25 @@
       translationById.get(nodeToId.get(node)) === pair;
   }
 
+  // This is a read of an already displayed occurrence, not a cache lookup.
+  function selectedOriginal(request) {
+    if (!currentCacheProfile || request.cacheProfile !== currentCacheProfile ||
+        request.documentUrl !== location.href || manualUrl !== location.href ||
+        preferredView !== "translated") return null;
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount !== 1 || selection.isCollapsed) return null;
+    const range = selection.getRangeAt(0);
+    const node = range.startContainer;
+    if (node !== range.endContainer || node.nodeType !== Node.TEXT_NODE ||
+        !node.isConnected || !node.nodeValue.slice(range.startOffset, range.endOffset).trim()) return null;
+    const id = nodeToId.get(node);
+    const pair = translationById.get(id);
+    if (!pair || pair.partial || pair.selectionPreview !== undefined ||
+        typeof pair.original !== "string" || !isTranslatableTextNode(node, pair.original) ||
+        node.nodeValue.trim() !== displayedTranslation(node, pair).trim()) return null;
+    return pair.original;
+  }
+
   function openManualDraft() {
     termCandidate = null;
     manualDraft = null;
@@ -1257,6 +1276,10 @@
 
   browser.runtime.onMessage.addListener((message) => {
     const run = async () => {
+      // Never hydrate, restore or switch profiles as a side effect of inspecting.
+      if (message?.type === "GET_SELECTED_ORIGINAL") {
+        return { ok: true, original: selectedOriginal(message) };
+      }
       if (message?.type !== "PING_CONTENT_SCRIPT") {
         const disconnected = () => ({
           ok: false,

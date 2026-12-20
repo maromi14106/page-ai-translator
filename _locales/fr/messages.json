@@ -818,5 +818,11 @@
   },
   "termConflict": {
     "message": "Les paramètres du site ont changé ou contiennent des modifications non enregistrées. Enregistrez ou supprimez le brouillon, vérifiez les paramètres et réessayez."
+  },
+  "peekOriginal": {
+    "message": "Afficher l’original de la sélection"
+  },
+  "peekSelect": {
+    "message": "Sélectionnez du texte dans un seul passage traduit de la page."
   }
 }

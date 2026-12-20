@@ -128,6 +128,13 @@
         翻訳をキャンセル
       </button>
 
+      <button id="peekOriginalButton" class="secondary" type="button" disabled aria-controls="peekOriginalPanel" aria-expanded="false" data-i18n="peekOriginal">選んだ箇所の原文</button>
+      <div id="peekOriginalPanel" hidden>
+        <label for="peekOriginalText" data-i18n="termOriginal">原文</label>
+        <textarea id="peekOriginalText" rows="3" readonly dir="auto"></textarea>
+        <button id="peekOriginalClose" class="ghost" type="button" data-i18n="manualEditCancel">閉じる</button>
+      </div>
+
       <div class="view-buttons">
         <button id="showOriginalButton" class="ghost" type="button" data-i18n="buttonShowOriginal">
           原文を表示

@@ -818,5 +818,11 @@
   },
   "termConflict": {
     "message": "Website-Einstellungen wurden geändert oder sind noch nicht gespeichert. Speichern oder verwerfen Sie den Entwurf, prüfen Sie die Einstellungen und versuchen Sie es erneut."
+  },
+  "peekOriginal": {
+    "message": "Original zur Auswahl anzeigen"
+  },
+  "peekSelect": {
+    "message": "Wähle auf der Seite Text innerhalb einer einzelnen übersetzten Passage aus."
   }
 }

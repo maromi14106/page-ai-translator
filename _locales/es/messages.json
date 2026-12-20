@@ -818,5 +818,11 @@
   },
   "termConflict": {
     "message": "Los ajustes del sitio cambiaron o están sin guardar. Guarda o descarta el borrador, revisa los ajustes e inténtalo de nuevo."
+  },
+  "peekOriginal": {
+    "message": "Ver el original de la selección"
+  },
+  "peekSelect": {
+    "message": "Selecciona texto dentro de un solo pasaje traducido de la página."
   }
 }

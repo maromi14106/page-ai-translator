@@ -85,6 +85,48 @@ const pageState = document.getElementById("pageState");
 const pageStats = document.getElementById("pageStats");
 const cacheState = document.getElementById("cacheState");
 const clearCacheButton = document.getElementById("clearCacheButton");
+const peekOriginalButton = document.getElementById("peekOriginalButton");
+const peekOriginalPanel = document.getElementById("peekOriginalPanel");
+const peekOriginalText = document.getElementById("peekOriginalText");
+let peekRevision = 0;
+
+function closePeek() {
+  ++peekRevision;
+  peekOriginalPanel.hidden = true;
+  peekOriginalText.value = "";
+  peekOriginalButton.setAttribute("aria-expanded", "false");
+}
+
+document.getElementById("peekOriginalClose").addEventListener("click", () => {
+  closePeek();
+  peekOriginalButton.focus();
+});
+
+peekOriginalButton.addEventListener("click", async () => {
+  closePeek();
+  const rev = peekRevision;
+  try {
+    const page = await checkedPage();
+    const tab = await getActiveTab();
+    if (rev !== peekRevision || activePage !== page || tab.id !== page.tabId ||
+        SiteRules.scope(tab, page.language)?.url !== page.url || isTranslating) return;
+    const result = await browser.tabs.sendMessage(tab.id, {
+      type: "GET_SELECTED_ORIGINAL", documentUrl: tab.url, cacheProfile: page.cacheProfile
+    }, { frameId: 0 });
+    const latest = await getActiveTab();
+    if (rev !== peekRevision || activePage !== page || latest.id !== tab.id ||
+        latest.url !== tab.url || isTranslating) return;
+    if (!result?.ok || typeof result.original !== "string" || !result.original.trim()) {
+      return showMessage(msg("peekSelect"));
+    }
+    peekOriginalText.value = result.original;
+    peekOriginalPanel.hidden = false;
+    peekOriginalButton.setAttribute("aria-expanded", "true");
+    peekOriginalText.focus();
+  } catch (error) {
+    if (rev === peekRevision) showMessage(friendlyError(error));
+  }
+});
 const selectionStats = document.getElementById("selectionStats");
 const result = document.getElementById("result");
 const progressWrap = document.getElementById("progressWrap");
@@ -278,6 +320,8 @@ function setTranslating(value) {
   customInstructions.disabled = value;
   translateSelectionButton.disabled = value || !activePage;
   manualEditButton.disabled = value || !activePage;
+  peekOriginalButton.disabled = value || !activePage;
+  if (value) closePeek();
   if (value) closeManualEditor();
   translateButton.disabled = value || !activePage;
   retranslateButton.disabled = value || !activePage || retranslateButton.hidden;
@@ -966,6 +1010,8 @@ async function updatePageState() {
   retranslateButton.disabled = true;
   translateSelectionButton.disabled = true;
   manualEditButton.disabled = true;
+  peekOriginalButton.disabled = true;
+  closePeek();
   closeManualEditor();
   showOriginalButton.disabled = true;
   showTranslationButton.disabled = true;
@@ -996,6 +1042,7 @@ async function updatePageState() {
     translateButton.disabled = false;
     translateSelectionButton.disabled = false;
     manualEditButton.disabled = false;
+    peekOriginalButton.disabled = false;
     updatePageDisplay(response);
   } catch (error) {
     if (revision !== pageRevision) return;
@@ -1273,6 +1320,7 @@ function closeManualEditor() {
 }
 
 manualEditButton.addEventListener("click", async () => {
+  closePeek();
   closeManualEditor();
   try {
     const page = await checkedPage();
@@ -1626,6 +1674,7 @@ cancelButton.addEventListener("click", () => {
 });
 
 showOriginalButton.addEventListener("click", async () => {
+  closePeek();
   try {
     showOriginalButton.disabled = true;
     showMessage(msg("messageSwitchingOriginal"));
@@ -1648,6 +1697,7 @@ showOriginalButton.addEventListener("click", async () => {
 });
 
 showTranslationButton.addEventListener("click", async () => {
+  closePeek();
   try {
     showTranslationButton.disabled = true;
     showMessage(msg("messageSwitchingTranslation"));
@@ -1711,6 +1761,7 @@ browser.runtime.onMessage.addListener(
           return;
         }
 
+        closePeek();
         updatePageDisplay(message);
 
         if (
@@ -1737,6 +1788,7 @@ browser.storage.onChanged.addListener((changes, area) => {
 });
 
 browser.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  if (tab.active && (changeInfo.status === "loading" || changeInfo.url)) closePeek();
   if (
     tab.active &&
     (changeInfo.status === "complete" || changeInfo.url)

@@ -18,6 +18,7 @@ function harness(storage = new Map(), options = {}) {
   const api = { onMessage: { addListener: fn => { store = fn; } } };
   let listener, selection, onMutations;
   let writes = 0;
+  let reads = 0;
   const node = (tagName, nodeValue) => {
     const parentElement = { tagName, closest: () => null };
     return { nodeType: 3, nodeValue, parentNode: parentElement, parentElement, isConnected: true };
@@ -38,7 +39,7 @@ function harness(storage = new Map(), options = {}) {
     runtime: { sendMessage: message => store(message, { tab: active }), onMessage: { addListener: fn => { listener = fn; } } },
     i18n: { getMessage: key => key },
     storage: { local: {
-      get: async keys => Object.fromEntries([].concat(keys).filter(k => storage.has(k)).map(k => [k, structuredClone(storage.get(k))])),
+      get: async keys => { reads++; return Object.fromEntries([].concat(keys).filter(k => storage.has(k)).map(k => [k, structuredClone(storage.get(k))])); },
       set: async entries => {
         if (options.fail && Object.keys(entries).some(k => k.endsWith(".manual.v1"))) throw Error("quota");
         writes++; Object.entries(entries).forEach(([k, v]) => storage.set(k, structuredClone(v))); },
@@ -66,21 +67,21 @@ function harness(storage = new Map(), options = {}) {
   });
   vm.runInContext(code, context);
   const send = (type, options) => listener({ type, cacheProfile: profile, ...options });
-  function select(start, end = start) {
+  function select(start, end = start, from = 0, to = end.nodeValue.length) {
     selection = { rangeCount: 1, isCollapsed: false, getRangeAt: () => ({
       commonAncestorContainer: start === end ? start : body,
-      startContainer: start, endContainer: end, startOffset: 0, endOffset: end.nodeValue.length,
+      startContainer: start, endContainer: end, startOffset: from, endOffset: to,
       intersectsNode: n => n === start || n === end
     }) };
   }
   async function translate(value = machine, replaceExisting = false) {
     const { items } = await send(replaceExisting ? "GET_RETRANSLATION_ITEMS" : "GET_TRANSLATION_ITEMS");
-    assert.equal(items[0].text, sourceText);
-    assert.equal(items[1].text, sourceText);
+    assert.equal(items[0].text, sourceText.trim());
+    assert.equal(items[1].text, sourceText.trim());
     return send("APPLY_TRANSLATIONS", { replaceExisting,
-      translations: items.map(i => ({ id: i.id, source: i.text, translation: i.text === sourceText ? value : "詳細" })) });
+      translations: items.map(i => ({ id: i.id, source: i.text, translation: i.text === sourceText.trim() ? value : "詳細" })) });
   }
-  return { send, select, translate, first, second, link, writes: () => writes, storage, location, rows, body,
+  return { send, select, translate, first, second, link, writes: () => writes, reads: () => reads, clear: () => { selection = undefined; }, storage, location, rows, body,
     mutate(n, value) {
       n.nodeValue = value;
       // Consume the prior simulated write, then process the site's mutation.
@@ -386,4 +387,61 @@ test("a4: private duplicate edits leave the normal occurrence record untouched a
   await newNormal.send("SHOW_TRANSLATED_TEXT");
   assert.equal(newNormal.first.nodeValue, "疾風乱舞");
   assert.equal(newNormal.second.nodeValue, "疾風の舞");
+});
+
+const peek = (f, extra = {}) => f.send("GET_SELECTED_ORIGINAL", { documentUrl: f.location.href, ...extra });
+
+test("peek reads exact live text only and makes no storage calls or changes", async () => {
+  const f = harness(new Map(), { sourceText: "  백열격을 사용합니다.  " });
+  await f.translate();
+  f.select(f.first, f.first, 3, 5);
+  const counts = [f.reads(), f.writes()];
+  const prior = f.first.nodeValue;
+  assert.equal((await peek(f)).original, "  백열격을 사용합니다.  ");
+  assert.equal(f.first.nodeValue, prior);
+  assert.deepEqual([f.reads(), f.writes()], counts);
+});
+
+test("peek binds to occurrence even after manual edits and does not invalidate an active edit", async () => {
+  const f = harness(); await f.translate(); await apply(f, corrected); f.select(f.first);
+  const draft = (await f.send("GET_MANUAL_EDIT")).draft;
+  assert.equal((await peek(f)).original, original);
+  assert.equal((await f.send("APPLY_MANUAL_EDIT", { token: draft.token, text: "", undo: true })).ok, true);
+});
+
+test("peek rejects cross-unit, no selection after earlier selection, modified and detached nodes", async () => {
+  const f = harness(); await f.translate(); f.select(f.first); assert.equal((await peek(f)).original, original);
+  f.clear(); assert.equal((await peek(f)).original, null);
+  f.select(f.first, f.second); assert.equal((await peek(f)).original, null);
+  f.select(f.first); f.mutate(f.first, "別の内容"); assert.equal((await peek(f)).original, null);
+  f.select(f.link); f.link.isConnected = false; assert.equal((await peek(f)).original, null);
+});
+
+test("peek rejects stale tab URL, fragment or profile before cache/storage work", async () => {
+  const f = harness(); await f.translate(); f.select(f.first);
+  const counts = [f.reads(), f.writes()];
+  assert.equal((await peek(f, { cacheProfile: "other" })).original, null);
+  assert.equal((await peek(f, { documentUrl: "https://other.test" })).original, null);
+  f.location.href += "#new";
+  assert.equal((await peek(f)).original, null);
+  assert.deepEqual([f.reads(), f.writes()], counts);
+  assert.equal(f.first.nodeValue, machine);
+});
+
+test("peek rejects untracked, original-only and partial translation views", async () => {
+  const f = harness(); f.select(f.first); assert.equal((await peek(f)).original, null);
+  await f.translate(); await f.send("SHOW_ORIGINAL_TEXT"); assert.equal((await peek(f)).original, null);
+  const g = harness(); g.select(g.first, g.first, 0, 3);
+  const { items } = await g.send("GET_SELECTION_ITEMS");
+  assert.equal(items.length, 1);
+  await g.send("APPLY_SELECTION_TRANSLATIONS", { translations: [{id:items[0].id, translation:"部分"}] });
+  g.select(g.first); assert.equal((await peek(g)).original, null);
+});
+
+test("private peek uses only a retained live pair, no hydration/writes", async () => {
+  const f = harness(new Map(), { incognito:true }); await f.translate(); f.select(f.link);
+  const counts = [f.reads(), f.writes()];
+  assert.equal((await peek(f)).original, "Details");
+  assert.deepEqual([f.reads(), f.writes()], counts);
+  assert.equal(f.storage.size, 0);
 });

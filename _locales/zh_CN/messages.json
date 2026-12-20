@@ -818,5 +818,11 @@
   },
   "termConflict": {
     "message": "此网站的设置已更改或有未保存的内容。请保存或放弃草稿，检查最新设置后重试。"
+  },
+  "peekOriginal": {
+    "message": "查看所选部分的原文"
+  },
+  "peekSelect": {
+    "message": "请在页面上选中同一段译文中的部分文字。"
   }
 }

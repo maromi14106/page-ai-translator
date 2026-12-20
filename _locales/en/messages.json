@@ -818,5 +818,11 @@
   },
   "termConflict": {
     "message": "Site settings have changed or contain unsaved edits. Save or discard the draft, check the latest settings and try again."
+  },
+  "peekOriginal": {
+    "message": "Show original for selection"
+  },
+  "peekSelect": {
+    "message": "Select part of a single translated passage on the page."
   }
 }
