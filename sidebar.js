@@ -317,7 +317,15 @@ function updateEngineUI() {
   ollamaSettings.classList.toggle("hidden", usingOpenAI);
 }
 
+// A tab can visit A -> B -> A while retaining the exact same document and DOM.
+// Latch the browser's URL/loading event for this operation; comparing only the
+// final URL or node text cannot distinguish that round-trip.
+let translationTab = null;
+let translationLeftPage = false;
+
 function setTranslating(value) {
+  translationTab = value ? activePage?.tabId ?? null : null;
+  translationLeftPage = false;
   isTranslating = value;
   ruleEditor.lock(value);
 
@@ -521,7 +529,13 @@ async function checkedPage() {
 
 async function sendToTab(page, type, payload = {}) {
   const tabId = page.tabId;
+  const rejectRetiredRun = () => {
+    if (payload.runToken && translationLeftPage && translationTab === tabId)
+      throw new Error(msg("errorPageDisconnected"));
+  };
+  rejectRetiredRun();
   await ensureContentScript(tabId);
+  rejectRetiredRun();
   const request = {
     type,
     expectedUrl: page.url,
@@ -543,7 +557,9 @@ async function sendToTab(page, type, payload = {}) {
       throw error;
     }
 
+    rejectRetiredRun();
     await injectContentScript(tabId);
+    rejectRetiredRun();
 
     const response = await browser.tabs.sendMessage(tabId, request);
 
@@ -1260,10 +1276,10 @@ function requireEngineForUnmatched(page, items) {
   }
 }
 
-async function showTranslatedAfterTranslation(page) {
+async function showTranslatedAfterTranslation(page, runToken) {
   const response = await sendToTab(
     page,
-    "SHOW_TRANSLATED_TEXT"
+    "SHOW_TRANSLATED_TEXT", { runToken }
   );
 
   updatePageDisplay(response);
@@ -1432,6 +1448,8 @@ translateSelectionButton.addEventListener("click", async () => {
     for (let index = 0; index < batches.length; index += 1) {
       if (cancelRequested) break;
 
+      await sendToTab(context, "CHECK_TRANSLATION_RUN", { runToken: selected.runToken });
+      if (cancelRequested) break;
       setProgress(
         msg("progressSelectionAI"),
         index,
@@ -1487,7 +1505,7 @@ translateSelectionButton.addEventListener("click", async () => {
     const applied = await sendToTab(
       context,
       "APPLY_SELECTION_TRANSLATIONS",
-      { translations: allTranslations }
+      { translations: allTranslations, runToken: selected.runToken }
     );
 
     // The content script has already displayed only the selected spans.
@@ -1565,6 +1583,8 @@ async function translatePage(retranslate) {
     for (let index = 0; index < batches.length; index += 1) {
       if (cancelRequested) break;
 
+      await sendToTab(context, "CHECK_TRANSLATION_RUN", { runToken: page.runToken });
+      if (cancelRequested) break;
       setProgress(
         msg("progressAI"),
         index,
@@ -1632,8 +1652,8 @@ async function translatePage(retranslate) {
           context,
           "APPLY_TRANSLATIONS",
           retranslate
-            ? { translations: replacements, replaceExisting: true }
-            : { translations }
+            ? { translations: replacements, replaceExisting: true, runToken: page.runToken }
+            : { translations, runToken: page.runToken }
         );
       } catch (error) {
         throw new Error(
@@ -1659,7 +1679,7 @@ async function translatePage(retranslate) {
     } else if (skipped === page.items.length) {
       showMessage(msg("glossarySkipped", String(skipped)));
     } else {
-      await showTranslatedAfterTranslation(context);
+      await showTranslatedAfterTranslation(context, page.runToken);
 
       showTranslationResult("translationComplete", changedTotal, skipped);
     }
@@ -1800,6 +1820,12 @@ browser.storage.onChanged.addListener((changes, area) => {
 });
 
 browser.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  if (isTranslating && tabId === translationTab &&
+      (typeof changeInfo.url === "string" || changeInfo.status === "loading")) {
+    translationLeftPage = true;
+    cancelRequested = true;
+    currentController?.abort();
+  }
   if (tab.active && (changeInfo.status === "loading" || changeInfo.url)) closePeek();
   if (
     tab.active &&

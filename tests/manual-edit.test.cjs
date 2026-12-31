@@ -56,7 +56,7 @@ function harness(storage = new Map(), options = {}) {
     Node: { TEXT_NODE: 3 }, NodeFilter: { SHOW_TEXT: 4 },
     MutationObserver: class { constructor(fn) { onMutations = fn; } observe() {} },
     setTimeout: () => 0, clearTimeout() {},
-    window: { getSelection: () => selection },
+    window: { addEventListener() {}, getSelection: () => selection },
     getComputedStyle: () => ({}),
     document: { body, documentElement: {}, addEventListener() {},
       createTreeWalker() {
@@ -75,10 +75,10 @@ function harness(storage = new Map(), options = {}) {
     }) };
   }
   async function translate(value = machine, replaceExisting = false) {
-    const { items } = await send(replaceExisting ? "GET_RETRANSLATION_ITEMS" : "GET_TRANSLATION_ITEMS");
+    const { items, runToken } = await send(replaceExisting ? "GET_RETRANSLATION_ITEMS" : "GET_TRANSLATION_ITEMS");
     assert.equal(items[0].text, sourceText.trim());
     assert.equal(items[1].text, sourceText.trim());
-    return send("APPLY_TRANSLATIONS", { replaceExisting,
+    return send("APPLY_TRANSLATIONS", { replaceExisting, runToken,
       translations: items.map(i => ({ id: i.id, source: i.text, translation: i.text === sourceText.trim() ? value : "詳細" })) });
   }
   return { send, select, translate, first, second, link, writes: () => writes, reads: () => reads, clear: () => { selection = undefined; }, storage, location, rows, body,
@@ -438,9 +438,9 @@ test("peek rejects untracked, original-only and partial translation views", asyn
   const f = harness(); f.select(f.first); assert.equal((await peek(f)).original, null);
   await f.translate(); await f.send("SHOW_ORIGINAL_TEXT"); assert.equal((await peek(f)).original, null);
   const g = harness(); g.select(g.first, g.first, 0, 3);
-  const { items } = await g.send("GET_SELECTION_ITEMS");
+  const { items, runToken } = await g.send("GET_SELECTION_ITEMS");
   assert.equal(items.length, 1);
-  await g.send("APPLY_SELECTION_TRANSLATIONS", { translations: [{id:items[0].id, translation:"部分"}] });
+  await g.send("APPLY_SELECTION_TRANSLATIONS", { runToken, translations: [{id:items[0].id, translation:"部分"}] });
   g.select(g.first); assert.equal((await peek(g)).original, null);
 });
 
@@ -452,4 +452,40 @@ test("private peek uses only a retained live pair, no hydration/writes", async (
   assert.equal(match.translation, "詳細");
   assert.deepEqual([f.reads(), f.writes()], counts);
   assert.equal(f.storage.size, 0);
+});
+
+test("older collection and a different document cannot apply to reused IDs, even with the same text", async () => {
+  const a = harness(), b = harness();
+  const old = await a.send("GET_TRANSLATION_ITEMS"), current = await a.send("GET_TRANSLATION_ITEMS");
+  const other = await b.send("GET_TRANSLATION_ITEMS");
+  assert.notEqual(old.runToken, current.runToken);
+  assert.notEqual(old.runToken, other.runToken);
+  assert.equal(old.items[0].id, other.items[0].id);
+  const translations = [{id: old.items[0].id, translation: machine}];
+  for (const [world, token] of [[a, old.runToken], [b, old.runToken], [b, undefined]]) {
+    const before = [world.reads(), world.writes()];
+    const result = await world.send("APPLY_TRANSLATIONS", {runToken: token, translations});
+    assert.equal(result.ok, false); assert.deepEqual([world.reads(),world.writes()], before);
+    assert.equal(world.first.nodeValue, original);
+  }
+  const ok = await b.send("APPLY_TRANSLATIONS", {runToken: other.runToken, translations});
+  assert.equal(ok.changedCount, 1); assert.equal(b.first.nodeValue, machine);
+});
+
+test("changed full-page text including whitespace is skipped with no cache write", async () => {
+  const f = harness(), r = await f.send("GET_TRANSLATION_ITEMS");
+  const before = f.writes();
+  f.first.nodeValue = " "+original+" ";
+  const result = await f.send("APPLY_TRANSLATIONS", { runToken: r.runToken,
+    translations:[{id:r.items[0].id, translation:machine}]});
+  assert.equal(result.ok, true); assert.equal(result.changedCount,0);
+  assert.equal(f.writes(),before); assert.equal(f.first.nodeValue," "+original+" ");
+});
+
+test("a stale automatic show cannot display previous cache; explicit toggle is independent", async () => {
+  const f = harness(); await f.translate(); await f.send("SHOW_ORIGINAL_TEXT");
+  const old = await f.send("GET_TRANSLATION_ITEMS"); await f.send("GET_TRANSLATION_ITEMS");
+  const bad=await f.send("SHOW_TRANSLATED_TEXT",{runToken:old.runToken});
+  assert.equal(bad.ok,false); assert.equal(f.first.nodeValue,original);
+  assert.equal((await f.send("SHOW_TRANSLATED_TEXT")).ok,true); assert.equal(f.first.nodeValue,machine);
 });

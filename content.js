@@ -40,6 +40,38 @@
   // サイドバーへフォーカスを移した際にFirefoxがSelectionを
   // collapseしても翻訳できるよう、最後の有効な選択範囲を保持する。
   let lastSelectionSnapshot = [];
+  // Internal-only collection receipt. Never put it in a model prompt or persistent storage.
+  let pendingRun = null;
+  window.addEventListener("pagehide", () => {
+    pendingRun = null;
+    selectionRecords.clear();
+    lastSelectionSnapshot = [];
+  }, true);
+
+  function beginRun(kind, items) {
+    const words = crypto.getRandomValues(new Uint32Array(4));
+    const token = Array.from(words, n => n.toString(16).padStart(8, "0")).join("");
+    const originals = new Map();
+    if (kind !== "selection") {
+      for (const { id } of items) {
+        const node = idToNode.get(id);
+        if (node?.isConnected) originals.set(id, { node, raw: node.nodeValue });
+      }
+    }
+    pendingRun = { token, kind, originals, href: location.href, profile: currentCacheProfile };
+    return token;
+  }
+  function currentRun(run) {
+    return !!run && run === pendingRun && run.href === location.href &&
+      run.profile === currentCacheProfile;
+  }
+  function requireRun(run) {
+    if (!currentRun(run)) throw new Error(browser.i18n.getMessage("errorPageDisconnected"));
+  }
+  function matchesCollectedNode(run, id, node) {
+    const captured = run.originals.get(id);
+    return !!captured && node?.isConnected && captured.node === node && captured.raw === node.nodeValue;
+  }
 
   let nextId = 1;
   let notifyTimer = null;
@@ -145,6 +177,7 @@
       return;
     }
 
+    pendingRun = null;
     if (currentCacheProfile) {
       restoreOriginalBeforeProfileSwitch();
       selectionRecords.clear();
@@ -787,7 +820,8 @@
     });
   }
 
-  async function savePersistentCache(source = cacheByOriginal) {
+  async function savePersistentCache(source = cacheByOriginal, run = null) {
+    if (run) requireRun(run);
     if (!allowPersistentCache) return;
     const pairs = collectUniquePairs(source);
     const key = cacheStorageKey();
@@ -812,6 +846,7 @@
       ? stored[CACHE_INDEX_KEY]
       : [];
 
+    if (run) requireRun(run);
     const nextIndex = index.filter(
       (item) => item?.key !== key
     );
@@ -902,7 +937,7 @@
     persistentPairCount = 0;
   }
 
-  async function replaceTranslations(translations) {
+  async function replaceTranslations(translations, run) {
     // Stage the complete result. A failed write must leave the previous
     // translation available both on screen and in the tab's memory.
     const profile = currentCacheProfile;
@@ -913,7 +948,7 @@
     for (const { id, translation, source } of translations) {
       const node = idToNode.get(id);
       if (!node?.isConnected || typeof translation !== "string" || !translation.trim() ||
-          !originals.has(id) || originals.get(id) !== source) {
+          !matchesCollectedNode(run, id, node) || !originals.has(id) || originals.get(id) !== source) {
         throw new Error(browser.i18n.getMessage("retranslationNotApplied"));
       }
       const before = node.nodeValue;
@@ -922,7 +957,8 @@
       changes.push({ id, node, before, original, translation });
     }
 
-    await savePersistentCache(nextCache);
+    await savePersistentCache(nextCache, run);
+    requireRun(run);
     if (profile !== currentCacheProfile || url !== currentPageUrl || url !== canonicalPageUrl()) {
       throw new Error(browser.i18n.getMessage("errorPageDisconnected"));
     }
@@ -937,9 +973,10 @@
     return changedCount;
   }
 
-  async function applyTranslations(translations, replaceExisting = false) {
+  async function applyTranslations(translations, replaceExisting, run) {
     await profileLoadPromise;
-    if (replaceExisting) return replaceTranslations(translations);
+    requireRun(run);
+    if (replaceExisting) return replaceTranslations(translations, run);
 
     let changedCount = 0;
 
@@ -948,13 +985,13 @@
       const node = idToNode.get(id);
 
       if (
-        !node ||
-        !node.isConnected ||
+        !matchesCollectedNode(run, id, node) ||
         typeof entry?.translation !== "string"
       ) {
         continue;
       }
 
+      run.originals.delete(id);
       let pair = translationById.get(id);
 
       if (!pair || pair.partial) {
@@ -969,14 +1006,15 @@
       if (preferredView === "translated") setNodeText(node, displayedTranslation(node, pair));
     }
 
-    await savePersistentCache();
+    if (changedCount) await savePersistentCache(cacheByOriginal, run);
 
     return changedCount;
   }
 
 
-  async function applySelectionTranslations(translations) {
+  async function applySelectionTranslations(translations, run) {
     await profileLoadPromise;
+    requireRun(run);
 
     const byNodeId = new Map();
 
@@ -1070,7 +1108,7 @@
 
     selectionRecords.clear();
     lastSelectionSnapshot = [];
-    if (cacheChanged) await savePersistentCache();
+    if (cacheChanged) await savePersistentCache(cacheByOriginal, run);
 
     return changedCount;
   }
@@ -1099,12 +1137,14 @@
     return changedCount;
   }
 
-  async function showTranslatedText() {
+  async function showTranslatedText(run = null) {
     await profileLoadPromise;
+    if (run) requireRun(run);
 
     const scope = manualEdits;
     collectItems({ untranslatedOnly: false });
     await restoreManualEdits();
+    if (run) requireRun(run);
     if (scope !== manualEdits || manualUrl !== location.href) {
       throw new Error(browser.i18n.getMessage("errorPageDisconnected"));
     }
@@ -1276,6 +1316,18 @@
 
   browser.runtime.onMessage.addListener((message) => {
     const run = async () => {
+      const kind = message?.type === "APPLY_SELECTION_TRANSLATIONS" ? "selection" :
+        message?.type === "APPLY_TRANSLATIONS" ? (message.replaceExisting ? "replace" : "page") : null;
+      const tied = !!kind || message?.type === "CHECK_TRANSLATION_RUN" ||
+        (message?.type === "SHOW_TRANSLATED_TEXT" && Object.hasOwn(message, "runToken"));
+      const captured = pendingRun;
+      if (tied) {
+        // Reject before any profile access; old replies must not even switch the active cache.
+        requireRun(captured);
+        if (message.runToken !== captured.token || (kind && kind !== captured.kind) ||
+            (message.cacheProfile && message.cacheProfile !== captured.profile))
+          throw new Error(browser.i18n.getMessage("errorPageDisconnected"));
+      }
       // Never hydrate, restore or switch profiles as a side effect of inspecting.
       if (message?.type === "GET_SELECTED_ORIGINAL") {
         const passage = selectedPassage(message);
@@ -1304,6 +1356,8 @@
         }
       }
 
+      if (tied) requireRun(captured);
+      if (message?.type === "CHECK_TRANSLATION_RUN") return { ok: true };
       if (message?.type === "PING_CONTENT_SCRIPT") {
         return {
           ok: true,
@@ -1324,9 +1378,10 @@
           untranslatedOnly: message.type === "GET_TRANSLATION_ITEMS" &&
             message.untranslatedOnly === true
         });
+        const runToken = beginRun(message.type === "GET_RETRANSLATION_ITEMS" ? "replace" : "page", items);
 
         return {
-          ok: true,
+          ok: true, runToken,
           items,
           nodeCount: items.length,
           characterCount: items.reduce(
@@ -1341,7 +1396,7 @@
         return {
           ok: true,
           changedCount: await applyTranslations(
-            message.translations ?? [], message.replaceExisting === true
+            message.translations ?? [], message.replaceExisting === true, captured
           ),
           ...(await getState())
         };
@@ -1361,9 +1416,10 @@
 
       if (message?.type === "GET_SELECTION_ITEMS") {
         const items = collectSelectionItems();
+        const runToken = beginRun("selection", items);
 
         return {
-          ok: true,
+          ok: true, runToken,
           items,
           nodeCount: items.length,
           characterCount: items.reduce(
@@ -1375,11 +1431,10 @@
       }
 
       if (message?.type === "APPLY_SELECTION_TRANSLATIONS") {
+        const changedCount = await applySelectionTranslations(message.translations ?? [], captured);
+        if (captured === pendingRun) pendingRun = null;
         return {
-          ok: true,
-          changedCount: await applySelectionTranslations(
-            message.translations ?? []
-          ),
+          ok: true, changedCount,
           ...(await getState())
         };
       }
@@ -1395,7 +1450,7 @@
       if (message?.type === "SHOW_TRANSLATED_TEXT") {
         return {
           ok: true,
-          changedCount: await showTranslatedText(),
+          changedCount: await showTranslatedText(tied ? captured : null),
           ...(await getState())
         };
       }

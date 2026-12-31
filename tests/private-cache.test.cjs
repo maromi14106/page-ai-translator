@@ -43,11 +43,11 @@ function documentPage(store, privacy, href = url) {
   }) };
   let receive;
   vm.runInNewContext(content, {
-    URL, location: { href }, getComputedStyle: () => ({}), setTimeout: noop, clearTimeout: noop,
+    URL, crypto: require("node:crypto").webcrypto, location: { href }, getComputedStyle: () => ({}), setTimeout: noop, clearTimeout: noop,
     Node: { TEXT_NODE: 3 }, NodeFilter: { SHOW_TEXT: 4 }, MutationObserver: class { observe() {} },
     document: { body: {}, documentElement: {}, addEventListener: noop,
       createTreeWalker() { const nodes = [node]; return { nextNode: () => nodes.shift() }; } },
-    window: { getSelection: () => selection },
+    window: { addEventListener() {}, getSelection: () => selection },
     browser: { extension: { inIncognitoContext: privacy }, storage: store, i18n,
       runtime: { onMessage: { addListener: fn => { receive = fn; } } } }
   });
@@ -57,8 +57,8 @@ function documentPage(store, privacy, href = url) {
     return result;
   }
   async function translate(translation, replaceExisting = false) {
-    const { items: [item] } = await send("GET_TRANSLATION_ITEMS");
-    return send("APPLY_TRANSLATIONS", { replaceExisting, translations: [
+    const { items: [item], runToken } = await send(replaceExisting ? "GET_RETRANSLATION_ITEMS" : "GET_TRANSLATION_ITEMS");
+    return send("APPLY_TRANSLATIONS", { replaceExisting, runToken, translations: [
       { id: item.id, source: item.text, translation }
     ] });
   }
@@ -88,8 +88,8 @@ for (const privacy of [true, undefined, null]) {
     assert.equal(refreshed.persistentPairCount, 0);
     await page.send("DELETE_PERSISTENT_CACHE");
     const other = documentPage(store, privacy, url + "&unique=private");
-    const { items: [item] } = await other.send("GET_SELECTION_ITEMS");
-    await other.send("APPLY_SELECTION_TRANSLATIONS", { translations: [{ id: item.id, translation: "火球" }] });
+    const { items: [item], runToken } = await other.send("GET_SELECTION_ITEMS");
+    await other.send("APPLY_SELECTION_TRANSLATIONS", { runToken, translations: [{ id: item.id, translation: "火球" }] });
     assert.equal(other.node.nodeValue, "火球 skill");
     await other.send("GET_TRANSLATION_STATE", { cacheProfile: '{"targetLanguage":"en"}' });
     const reload = documentPage(store, privacy);
